@@ -519,6 +519,136 @@ SUGGESTIONS = [
 ]
 
 
+# Parcours guidé : Importer → Comprendre → Demander
+def render_stepper(current: int) -> str:
+    cells = []
+    for index, label in enumerate(["Importer", "Comprendre", "Demander"], start=1):
+        if index < current:
+            style, text = f"color:{MUTED}", f"{index} {label} ✓"
+        elif index == current:
+            style = f"color:{INDIGO};font-weight:800;box-shadow:inset 0 2px 0 {INDIGO}"
+            text = f"{index} {label}"
+        else:
+            style, text = f"color:{MUTED}", f"{index} {label}"
+        cells.append(f'<div style="padding:10px 0;font-size:13px;{style}">{text}</div>')
+    return (
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);'
+        'border-top:2px solid var(--vd-divider);margin:14px 0 4px">'
+        + "".join(cells) + "</div>"
+    )
+
+
+def _num(value: float) -> str:
+    value = float(value)
+    if abs(value) >= 1_000_000:
+        return f"{value / 1_000_000:.1f} M".replace(".", ",")
+    return f"{value:,.0f}".replace(",", " ")
+
+
+def _label(column) -> str:
+    return str(column).replace("_", " ").strip()
+
+
+def _main_measure(df: pd.DataFrame):
+    measures = rank_measures(df)
+    if not measures:
+        return None
+    money = ("montant", "chiffre", "ca", "total", "prix", "revenu", "vente", "valeur")
+    for col in measures:
+        if any(token in str(col).lower() for token in money):
+            return col
+    return measures[0]
+
+
+def _main_category(df: pd.DataFrame, exclude=()):
+    for col in df.columns:
+        if col in exclude or pd.api.types.is_numeric_dtype(df[col]):
+            continue
+        if pd.api.types.is_datetime64_any_dtype(df[col]):
+            continue
+        if 2 <= df[col].nunique(dropna=True) <= 30:
+            return col
+    return None
+
+
+def plain_summary(df: pd.DataFrame) -> list[str]:
+    """Trois ou quatre phrases sans jargon, en HTML."""
+    lines = []
+    dates = df.select_dtypes(include="datetime").columns.tolist()
+    period = ""
+    if dates:
+        series = df[dates[0]].dropna()
+        if not series.empty:
+            period = f" du {series.min():%d/%m/%Y} au {series.max():%d/%m/%Y}"
+    lines.append(f"Votre fichier contient <b>{_num(len(df))} lignes</b>{period}.")
+
+    measure = _main_measure(df)
+    category = _main_category(df)
+    if measure is not None:
+        lines.append(f"Total de <b>{_label(measure)}</b> : <b>{_num(df[measure].sum())}</b>.")
+    if category is not None:
+        if measure is not None:
+            shares = df.groupby(category)[measure].sum()
+        else:
+            shares = df[category].value_counts()
+        shares = shares.sort_values(ascending=False)
+        if shares.sum() > 0:
+            top, share = shares.index[0], shares.iloc[0] / shares.sum() * 100
+            lines.append(
+                f"<b>{top}</b> arrive en tête des {_label(category)} avec "
+                f"<b>{share:.0f} %</b> du total."
+            )
+    if dates and measure is not None:
+        monthly = (
+            df[[dates[0], measure]].dropna(subset=[dates[0]])
+            .set_index(dates[0])[measure].resample("MS").sum()
+        )
+        if len(monthly) >= 2 and monthly.iloc[-2]:
+            change = (monthly.iloc[-1] / monthly.iloc[-2] - 1) * 100
+            sense = "en hausse" if change >= 0 else "en baisse"
+            lines.append(
+                f"Le dernier mois est <b>{sense} de {abs(change):.0f} %</b> "
+                "par rapport au précédent."
+            )
+    return lines
+
+
+def plain_warning(df: pd.DataFrame) -> str | None:
+    missing = df.isna().mean().sort_values(ascending=False)
+    if not missing.empty and missing.iloc[0] > 0.1:
+        col, rate = missing.index[0], missing.iloc[0] * 100
+        return (
+            f"<b>{_label(col)}</b> n'est pas renseigné sur {rate:.0f} % des lignes : "
+            "les comparaisons par cette colonne seront incomplètes."
+        )
+    duplicates = int(df.duplicated().sum())
+    if duplicates:
+        return f"{duplicates} ligne(s) apparaissent en double : elles comptent deux fois dans les totaux."
+    return None
+
+
+def smart_suggestions(df: pd.DataFrame) -> list[str]:
+    """Questions construites à partir des colonnes réelles du fichier."""
+    measure = _main_measure(df)
+    category = _main_category(df)
+    second = _main_category(df, exclude=(category,)) if category is not None else None
+    dates = df.select_dtypes(include="datetime").columns.tolist()
+    questions = []
+    if measure is not None and category is not None:
+        questions.append(f"Classement par {_label(category)} selon {_label(measure)}")
+    if measure is not None and dates:
+        questions.append(f"Comment évolue {_label(measure)} mois par mois ?")
+    if measure is not None and category is not None and second is not None:
+        questions.append(f"Croiser {_label(category)} et {_label(second)} sur {_label(measure)}")
+    if measure is not None:
+        questions.append(f"Quelles valeurs de {_label(measure)} sont anormales ?")
+    for fallback in SUGGESTIONS:
+        if len(questions) >= 4:
+            break
+        questions.append(fallback)
+    return questions[:4]
+
+
 # Fournisseurs compatibles OpenAI : une seule bibliothèque, plusieurs services.
 PROVIDERS = {
     "OpenAI": {
@@ -1013,9 +1143,9 @@ def explain_model(client: OpenAI, model_name: str, result: dict, context: str):
 # ──────────────────────────────────────────────────────────────────
 # En-tête et import — dans le flux principal, visible sur téléphone
 # ──────────────────────────────────────────────────────────────────
-st.html(
-    """<div class="vd-hero"> <div class="vd-kicker">Assistant IA</div> <h1>Transformer les données en décisions</h1> <p>Importez un fichier CSV ou Excel : audit de qualité, statistiques, visualisations et réponses en langage naturel — sans Python ni SQL.</p> </div>"""
-)
+HERO_HTML = """<div class="vd-hero"> <div class="vd-kicker">Assistant IA</div> <h1>Transformer les données en décisions</h1> <p>Importez un fichier CSV ou Excel : audit de qualité, statistiques, visualisations et réponses en langage naturel — sans Python ni SQL.</p> </div>"""
+_hero_slot = st.empty()
+_stepper_slot = st.empty()
 
 st.segmented_control(
     "Apparence", ["Auto", "Clair", "Sombre"], default="Auto",
@@ -1068,6 +1198,10 @@ if uploaded_file is not None and not uploaded_file.name.lower().endswith(".csv")
         sheet_name = st.selectbox("Feuille du classeur", sheets)
 
 if uploaded_file is None:
+    with _hero_slot.container():
+        st.html(HERO_HTML)
+    with _stepper_slot.container():
+        st.html(render_stepper(1))
     st.html('<div class="vd-kicker" style="margin-top:28px">Ce que fait l\'assistant</div>')
     features = [
         ("Nettoyage automatique", "Détecte l'en-tête réel, supprime les lignes vides, "
@@ -1089,7 +1223,7 @@ if uploaded_file is None:
         "le premier chargement peut prendre une minute, le temps que le service se réveille. "
         "Les suivants sont immédiats."
     )
-    st.caption("VisualizeData Assistant · build modernist-20")
+    st.caption("VisualizeData Assistant · build modernist-21 · parcours guidé")
     st.stop()
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1161,128 +1295,25 @@ insights = auto_insights(df)
 if st.session_state.get("vd_file") != (uploaded_file.name, sheet_name):
     st.session_state["vd_file"] = (uploaded_file.name, sheet_name)
     st.session_state["vd_history"] = []
+    st.session_state["vd_step"] = 2
 
-file_line, action = st.columns([3, 1])
-with file_line:
-    st.html(
-        f'<div style="padding:14px 0 0"><b style="font-family:Archivo,sans-serif;font-weight:800;color:{NAVY}">{uploaded_file.name}</b>'
-        f'<span style="color:{MUTED}"> · {df.shape[0]:,} lignes · {df.shape[1]} colonnes'
-        f' · complétude {completeness} %</span></div>'.replace(",", " ")
-    )
-with action:
-    st.download_button(
-        "Exporter le rapport",
-        data=markdown_report(df, uploaded_file.name, insights,
-                             st.session_state.get("vd_history", [])),
-        file_name=f"rapport_{uploaded_file.name.rsplit('.', 1)[0]}.md",
-        mime="text/markdown",
-        type="primary",
-        use_container_width=True,
-    )
-
-m1, m2, m3, m4 = st.columns(4, gap="small")
-m1.metric("Lignes", f"{df.shape[0]:,}".replace(",", " "))
-m2.metric("Colonnes", df.shape[1])
-m3.metric("Valeurs manquantes", f"{missing_total:,}".replace(",", " "))
-m4.metric("Doublons", duplicates_total)
-
-if clean_log:
-    with st.expander(f"Nettoyage automatique — {len(clean_log)} correction(s) appliquée(s)"):
-        for entry in clean_log:
-            st.markdown(f"- {entry}")
-        st.caption(
-            "Le fichier d'origine n'est pas modifié. Le CSV nettoyé est téléchargeable "
-            "dans l'onglet Aperçu."
-        )
-
-if insights:
-    st.html('<div class="vd-kicker" style="margin-top:26px">Constats automatiques</div>')
-    for note in insights:
-        st.markdown(f"- {note}")
-
-# ──────────────────────────────────────────────────────────────────
-# Moteur d'analyse — dans le flux principal, atteignable sur téléphone
-# ──────────────────────────────────────────────────────────────────
 providers = available_providers()
 engine_options = ["Analyse locale (sans clé)"] + list(providers)
 
-# Barre d'état : moteur, calcul exact, contexte — toujours visibles
-_context_set = bool(business_context())
-bar_engine, bar_compute, bar_context = st.columns(3, gap="small")
+# Les widgets non affichés perdent leur valeur : on la fige entre les étapes.
+for _key in ("vd_context", "vd_context_inline", "vd_engine_sel", "vd_compute", "vd_detail"):
+    if _key in st.session_state:
+        st.session_state[_key] = st.session_state[_key]
+if st.session_state.get("vd_engine_sel") not in engine_options:
+    st.session_state["vd_engine_sel"] = list(providers)[0] if providers else engine_options[0]
+st.session_state.setdefault("vd_compute", True)
 
-with bar_engine:
-    engine = st.selectbox("Moteur d'analyse", engine_options)
-    st.session_state["vd_engine_label"] = engine
-    if engine in providers:
-        st.caption(providers[engine]["model"])
-    else:
-        st.caption("Sans clé · aucune donnée ne sort")
-
-with bar_compute:
-    if engine in providers:
-        compute_mode = st.toggle(
-            "Calcul exact", value=True,
-            help="L'assistant écrit une requête, l'exécute sur votre fichier et commente "
-                 "le résultat réel. Désactivé, il raisonne sur le résumé statistique.",
-        )
-        st.caption("Requête exécutée sur le fichier" if compute_mode
-                   else "Raisonnement sur le résumé")
-    else:
-        compute_mode = False
-        st.toggle("Calcul exact", value=False, disabled=True,
-                  help="Nécessite une clé IA.")
-        st.caption("Indisponible sans clé IA")
-
-with bar_context:
-    with st.popover(
-        ("Contexte renseigné" if _context_set else "Contexte métier — à renseigner"),
-        use_container_width=True,
-    ):
-        st.text_area(
-            "Décrivez votre activité en deux phrases",
-            placeholder="Ex. : distributeur de matériaux, 3 agences, saison haute de mars "
-                        "à juin. Le canal revendeur est prioritaire cette année.",
-            height=140,
-            key="vd_context",
-        )
-        st.caption(
-            "L'assistant s'en sert pour interpréter vos chiffres au lieu de les décrire. "
-            "Repris dans le briefing, les réponses et la conclusion du modèle."
-        )
-    st.caption("Améliore nettement les réponses" if not _context_set
-               else "Repris dans toutes les réponses")
-
-if not providers:
-    st.caption(
-        "Aucune clé IA détectée. Pour des réponses rédigées, ajoutez une variable dans "
-        "Render → Environment : GROQ_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY, "
-        "MISTRAL_API_KEY ou OPENROUTER_API_KEY."
-    )
-
-_engine_ready = engine in providers
-if _engine_ready:
-    _brief_key = f"vd_brief::{uploaded_file.name}::{sheet_name}"
-    if _brief_key not in st.session_state:
-        if st.button("Lire le briefing de l'assistant", type="primary"):
-            try:
-                with st.spinner("Lecture du jeu de données…"):
-                    st.session_state[_brief_key] = ai_briefing(
-                        make_client(engine), providers[engine]["model"],
-                        build_dataset_summary(df), insights,
-                        business_context(),
-                    )
-                st.rerun()
-            except Exception as exc:
-                st.error(f"Briefing indisponible : {exc}")
-    else:
-        st.html('<div class="vd-kicker" style="margin-top:22px">Briefing de l\'assistant</div>')
-        st.html(f'<div class="vd-answer">{st.session_state[_brief_key]}</div>')
-
-tabs = st.tabs(["Aperçu", "Qualité", "Stats", "Graphiques",
-                "Prédire", "Assistant"])
+engine = st.session_state["vd_engine_sel"]
+compute_mode = engine in providers and bool(st.session_state["vd_compute"])
+st.session_state["vd_engine_label"] = engine
 
 # ── Aperçu ───────────────────────────────────────────────────────────────────
-with tabs[0]:
+def _render_overview():
     st.markdown("#### Aperçu du jeu de données")
     st.dataframe(df.head(MAX_PREVIEW_ROWS), use_container_width=True, height=420)
     st.caption(f"{MAX_PREVIEW_ROWS} premières lignes affichées.")
@@ -1305,7 +1336,7 @@ with tabs[0]:
         )
 
 # ── Qualité ──────────────────────────────────────────────────────────────────
-with tabs[1]:
+def _render_quality():
     left, right = st.columns([1.3, 1], gap="large")
     with left:
         st.markdown("#### Qualité des données")
@@ -1332,7 +1363,7 @@ with tabs[1]:
             st.dataframe(outliers, use_container_width=True, hide_index=True, height=220)
 
 # ── Statistiques ─────────────────────────────────────────────────────────────
-with tabs[2]:
+def _render_stats():
     if not numeric_cols:
         st.info("Aucune variable numérique détectée.")
     else:
@@ -1359,7 +1390,7 @@ with tabs[2]:
                 st.plotly_chart(fig, use_container_width=True)
 
 # ── Visualisations ───────────────────────────────────────────────────────────
-with tabs[3]:
+def _render_charts():
     if not numeric_cols:
         st.info("Aucune variable numérique détectée pour ces graphiques.")
     else:
@@ -1463,7 +1494,7 @@ with tabs[3]:
                 st.plotly_chart(fig, use_container_width=True)
 
 # ── Prédiction ───────────────────────────────────────────────────────────────
-with tabs[4]:
+def _render_predict():
     targets = modelable_targets(df)
     if not targets:
         st.info(
@@ -1579,17 +1610,17 @@ with tabs[4]:
             )
 
 # ── Assistant IA ─────────────────────────────────────────────────────────────
-with tabs[5]:
+def _render_assistant():
     history = st.session_state.setdefault("vd_history", [])
     summary = build_dataset_summary(df)
     use_ai = engine in providers
     context = business_context()
 
-    left, right = st.columns([1.6, 1], gap="large")
+    right, left = st.columns([1, 1.6], gap="large")
 
     with right:
-        st.html('<div class="vd-kicker">Questions suggérées</div>')
-        for index, suggestion in enumerate(SUGGESTIONS):
+        st.html('<div class="vd-kicker">Proposées à partir de vos colonnes</div>')
+        for index, suggestion in enumerate(smart_suggestions(df)):
             if st.button(suggestion, key=f"sugg_{index}", use_container_width=True):
                 st.session_state["vd_pending"] = suggestion
         st.html('<hr class="vd-rule">')
@@ -1614,6 +1645,7 @@ with tabs[5]:
             st.caption("Contexte métier pris en compte.")
         if history and st.button("Effacer la conversation"):
             st.session_state["vd_history"] = []
+    st.session_state["vd_step"] = 2
             st.rerun()
 
     with left:
@@ -1742,6 +1774,126 @@ with tabs[5]:
             else:
                 st.caption("Merci, c'est noté.")
 
+# ──────────────────────────────────────────────────────────────────
+# Étapes 2 et 3 du parcours
+# ──────────────────────────────────────────────────────────────────
+step = st.session_state.get("vd_step", 2)
+with _stepper_slot.container():
+    st.html(render_stepper(step))
+
+if step == 2:
+    st.markdown("## Ce que dit votre fichier")
+    st.html("".join(
+        '<div style="display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--vd-divider);'
+        f'font-size:16px;line-height:1.45"><b style="color:{INDIGO}">→</b><span>{line}</span></div>'
+        for line in plain_summary(df)
+    ))
+    warning = plain_warning(df)
+    if warning:
+        st.html(
+            '<div class="vd-answer" style="margin-top:14px"><div class="vd-kicker">'
+            f'À savoir avant de conclure</div>{warning}</div>'
+        )
+    if clean_log:
+        with st.expander(f"Ce que nous avons corrigé dans votre fichier ({len(clean_log)})"):
+            for entry in clean_log:
+                st.markdown(f"- {entry}")
+            st.caption("Votre fichier d'origine n'est pas modifié.")
+
+    if engine in providers:
+        _brief_key = f"vd_brief::{uploaded_file.name}::{sheet_name}"
+        if _brief_key in st.session_state:
+            st.html('<div class="vd-kicker" style="margin-top:18px">Lecture de l\'assistant</div>')
+            st.html(f'<div class="vd-answer">{st.session_state[_brief_key]}</div>')
+        elif st.button("Lire l'analyse rédigée par l'assistant", use_container_width=True):
+            try:
+                with st.spinner("Lecture du fichier…"):
+                    st.session_state[_brief_key] = ai_briefing(
+                        make_client(engine), providers[engine]["model"],
+                        build_dataset_summary(df), insights, business_context(),
+                    )
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Lecture indisponible : {exc}")
+
+    if st.button("Étape suivante : poser une question →", type="primary",
+                 use_container_width=True):
+        st.session_state["vd_step"] = 3
+        st.rerun()
+
+    st.html('<hr class="vd-rule">')
+    if st.toggle("Voir le détail : tableau, qualité, graphiques, prévision", key="vd_detail"):
+        m1, m2, m3, m4 = st.columns(4, gap="small")
+        m1.metric("Lignes", f"{df.shape[0]:,}".replace(",", " "))
+        m2.metric("Colonnes", df.shape[1])
+        m3.metric("Cases vides", f"{missing_total:,}".replace(",", " "))
+        m4.metric("Doublons", duplicates_total)
+        detail = st.tabs(["Tableau", "Qualité", "Chiffres", "Graphiques", "Prévoir"])
+        with detail[0]:
+            _render_overview()
+        with detail[1]:
+            _render_quality()
+        with detail[2]:
+            _render_stats()
+        with detail[3]:
+            _render_charts()
+        with detail[4]:
+            _render_predict()
+        st.download_button(
+            "Télécharger le rapport",
+            data=markdown_report(df, uploaded_file.name, insights,
+                                 st.session_state.get("vd_history", [])),
+            file_name=f"rapport_{uploaded_file.name.rsplit('.', 1)[0]}.md",
+            mime="text/markdown",
+            use_container_width=True,
+        )
+
+else:
+    if st.button("← Revenir au résumé"):
+        st.session_state["vd_step"] = 2
+        st.rerun()
+    st.markdown("## Que voulez-vous savoir ?")
+
+    _context_set = bool(business_context())
+    bar_engine, bar_compute, bar_context = st.columns(3, gap="small")
+    with bar_engine:
+        engine = st.selectbox("Moteur", engine_options, key="vd_engine_sel")
+        st.session_state["vd_engine_label"] = engine
+        st.caption(providers[engine]["model"] if engine in providers
+                   else "Sans clé · aucune donnée ne sort")
+    with bar_compute:
+        if engine in providers:
+            compute_mode = st.toggle(
+                "Calcul exact", key="vd_compute",
+                help="L'assistant exécute un vrai calcul sur votre fichier avant de répondre.",
+            )
+            st.caption("Calcul fait sur le fichier" if compute_mode
+                       else "Réponse tirée du résumé")
+        else:
+            compute_mode = False
+            st.toggle("Calcul exact", value=False, disabled=True, key="vd_compute_off",
+                      help="Nécessite une clé IA.")
+            st.caption("Indisponible sans clé IA")
+    with bar_context:
+        with st.popover("Votre activité ✓" if _context_set else "Votre activité — à renseigner",
+                        use_container_width=True):
+            st.text_area(
+                "Décrivez votre activité en deux phrases",
+                placeholder="Ex. : distributeur de matériaux, 3 agences, saison haute de mars "
+                            "à juin. Le canal revendeur est prioritaire cette année.",
+                height=140, key="vd_context",
+            )
+            st.caption("L'assistant s'en sert pour interpréter vos chiffres au lieu de les décrire.")
+        st.caption("Repris dans toutes les réponses" if _context_set
+                   else "Améliore nettement les réponses")
+
+    if not providers:
+        st.caption(
+            "Aucune clé IA détectée : les réponses sont calculées sur place. Pour des réponses "
+            "rédigées, ajoutez GROQ_API_KEY ou GEMINI_API_KEY dans Render → Environment."
+        )
+    _render_assistant()
+
 st.html('<hr class="vd-rule">')
 
 if not st.session_state.get("vd_session_feedback"):
@@ -1785,4 +1937,4 @@ with st.expander("Nouveautés"):
     )
     st.caption("Une idée, un problème ? Écrivez à mdjoman@upb.ci.")
 
-st.caption("VisualizeData Assistant · build modernist-20")
+st.caption("VisualizeData Assistant · build modernist-21 · parcours guidé")
