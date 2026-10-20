@@ -1645,7 +1645,6 @@ def _render_assistant():
             st.caption("Contexte métier pris en compte.")
         if history and st.button("Effacer la conversation"):
             st.session_state["vd_history"] = []
-    st.session_state["vd_step"] = 2
             st.rerun()
 
     with left:
