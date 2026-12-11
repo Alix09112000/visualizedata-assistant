@@ -1,5 +1,6 @@
 import io
 import os
+import re
 from datetime import datetime
 
 import numpy as np
@@ -385,7 +386,13 @@ def is_identifier(series: pd.Series, name: str) -> bool:
     if valid.empty:
         return False
     if valid.nunique() / len(valid) > 0.95 and len(valid) > 20:
-        return True
+        # Un montant continu est presque toujours unique : ce n'est pas un
+        # identifiant. On ne retient que les entiers quasi consécutifs (1, 2, 3…).
+        if not pd.api.types.is_numeric_dtype(valid):
+            return True
+        if (valid % 1 == 0).all():
+            span = float(valid.max() - valid.min()) + 1
+            return valid.is_monotonic_increasing or span <= 1.5 * len(valid)
     return False
 
 
@@ -549,15 +556,34 @@ def _label(column) -> str:
     return str(column).replace("_", " ").strip()
 
 
+NOT_ADDITIVE = ("unitaire", "moyen", "moyenne", "pct", "taux", "note", "ratio",
+                "anciennete", "age", "delai", "duree", "jours", "mois", "score", "nps")
+
+
+def is_additive(col) -> bool:
+    """Vrai si un total de la colonne a un sens (montant, quantité, stock…)."""
+    parts = set(re.split(r"[^0-9a-zà-ÿ]+", str(col).lower()))
+    return not parts & set(NOT_ADDITIVE)
+
+
 def _main_measure(df: pd.DataFrame):
     measures = rank_measures(df)
     if not measures:
         return None
-    money = ("montant", "chiffre", "ca", "total", "prix", "revenu", "vente", "valeur")
-    for col in measures:
-        if any(token in str(col).lower() for token in money):
-            return col
-    return measures[0]
+    # Une mesure additive (montant, chiffre d'affaires…) d'abord ; un prix unitaire,
+    # un taux ou une note ne se somment pas.
+    money = ("montant", "chiffre", "ca", "revenu", "total", "vente", "valeur", "prix")
+    not_additive = NOT_ADDITIVE
+
+    def words(col) -> set[str]:
+        return set(re.split(r"[^0-9a-zà-ÿ]+", str(col).lower()))
+
+    for token in money:
+        for col in measures:
+            if token in words(col) and not words(col) & set(not_additive):
+                return col
+    additive = [c for c in measures if not words(c) & set(not_additive)]
+    return (additive or measures)[0]
 
 
 def _main_category(df: pd.DataFrame, exclude=()):
@@ -584,6 +610,8 @@ def plain_summary(df: pd.DataFrame) -> list[str]:
 
     measure = _main_measure(df)
     category = _main_category(df)
+    if measure is not None and not is_additive(measure):
+        measure = None  # un total d'ancienneté ou de notes n'a pas de sens
     if measure is not None:
         lines.append(f"Total de <b>{_label(measure)}</b> : <b>{_num(df[measure].sum())}</b>.")
     if category is not None:

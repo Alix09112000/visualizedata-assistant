@@ -165,3 +165,16 @@ def test_rapport_disponible_apres_echange():
     assert not errors(at), errors(at)
     keys = [getattr(b, "key", None) for b in at.get("download_button")]
     assert "vd_report_chat" in keys
+
+
+def test_resume_somme_le_montant_et_pas_le_prix_unitaire():
+    at = load("ventes_distribution.csv")
+    html = "\n".join(h.proto.body for h in at.get("html"))
+    assert "Total de <b>montant ht</b>" in html
+    assert "prix unitaire" not in html
+
+
+def test_resume_sans_total_absurde():
+    at = load("satisfaction_clients.csv")
+    html = "\n".join(h.proto.body for h in at.get("html"))
+    assert "Total de" not in html
