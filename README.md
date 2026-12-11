@@ -83,16 +83,9 @@ L'onglet Assistant IA fonctionne **sans aucune clé** : le moteur « Analyse loc
 
 Tous passent par la même bibliothèque `openai` (API compatible) : aucune dépendance supplémentaire.
 
-## Connexion Google obligatoire
+## Connexion Google (non active)
 
-L'application est fermée : aucun écran n'est accessible sans compte Google.
-
-1. **Google Cloud Console** → APIs & Services → Credentials → *Create OAuth client ID* → type *Web application*.
-2. Dans *Authorized redirect URIs*, ajoutez `https://VOTRE-APP.onrender.com/oauth2callback` (et `http://localhost:8501/oauth2callback` pour le développement local).
-3. Copiez `app/.streamlit/secrets.toml.example` en `app/.streamlit/secrets.toml` et renseignez `client_id`, `client_secret`, `redirect_uri` et un `cookie_secret` aléatoire (`python -c "import secrets;print(secrets.token_hex(32))"`).
-4. Sur Render : le fichier n'est pas commité — ajoutez-le via **Environment → Secret Files**, chemin `/opt/render/project/src/app/.streamlit/secrets.toml`.
-
-Streamlit 1.42 minimum et `Authlib` sont requis (déjà dans `requirements.txt`). Le nom et l'adresse de l'utilisateur apparaissent dans la barre latérale, avec un bouton *Se déconnecter*.
+Le code actuel **n'impose aucune connexion** : `st.login()` n'est pas appelé et `Authlib` n'est pas dans `requirements.txt`. Les étapes de mise en place sont décrites dans `GOOGLE-AUTH.md` si vous décidez de fermer l'application.
 
 ## Déploiement sur Render
 
@@ -115,6 +108,15 @@ pip install -r requirements.txt
 export OPENAI_API_KEY="sk-..."
 streamlit run app.py
 ```
+
+## Tests
+
+```bash
+pip install -r app/requirements.txt pytest
+pytest -q
+```
+
+Les tests (`tests/`) parcourent les cinq modules avec les jeux d'exemple : audit, analyses, graphiques et prédiction, chat IA (analyse locale et fournisseur simulé par un faux serveur local, sans clé ni réseau) et rapport. Ils tournent aussi sur GitHub à chaque PR.
 
 ## Stack
 - Python · Streamlit · Pandas · Plotly · statsmodels · OpenAI API

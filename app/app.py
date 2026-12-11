@@ -1,5 +1,6 @@
 import io
 import os
+import re
 from datetime import datetime
 
 import numpy as np
@@ -385,7 +386,13 @@ def is_identifier(series: pd.Series, name: str) -> bool:
     if valid.empty:
         return False
     if valid.nunique() / len(valid) > 0.95 and len(valid) > 20:
-        return True
+        # Un montant continu est presque toujours unique : ce n'est pas un
+        # identifiant. On ne retient que les entiers quasi consécutifs (1, 2, 3…).
+        if not pd.api.types.is_numeric_dtype(valid):
+            return True
+        if (valid % 1 == 0).all():
+            span = float(valid.max() - valid.min()) + 1
+            return valid.is_monotonic_increasing or span <= 1.5 * len(valid)
     return False
 
 
@@ -549,15 +556,34 @@ def _label(column) -> str:
     return str(column).replace("_", " ").strip()
 
 
+NOT_ADDITIVE = ("unitaire", "moyen", "moyenne", "pct", "taux", "note", "ratio",
+                "anciennete", "age", "delai", "duree", "jours", "mois", "score", "nps")
+
+
+def is_additive(col) -> bool:
+    """Vrai si un total de la colonne a un sens (montant, quantité, stock…)."""
+    parts = set(re.split(r"[^0-9a-zà-ÿ]+", str(col).lower()))
+    return not parts & set(NOT_ADDITIVE)
+
+
 def _main_measure(df: pd.DataFrame):
     measures = rank_measures(df)
     if not measures:
         return None
-    money = ("montant", "chiffre", "ca", "total", "prix", "revenu", "vente", "valeur")
-    for col in measures:
-        if any(token in str(col).lower() for token in money):
-            return col
-    return measures[0]
+    # Une mesure additive (montant, chiffre d'affaires…) d'abord ; un prix unitaire,
+    # un taux ou une note ne se somment pas.
+    money = ("montant", "chiffre", "ca", "revenu", "total", "vente", "valeur", "prix")
+    not_additive = NOT_ADDITIVE
+
+    def words(col) -> set[str]:
+        return set(re.split(r"[^0-9a-zà-ÿ]+", str(col).lower()))
+
+    for token in money:
+        for col in measures:
+            if token in words(col) and not words(col) & set(not_additive):
+                return col
+    additive = [c for c in measures if not words(c) & set(not_additive)]
+    return (additive or measures)[0]
 
 
 def _main_category(df: pd.DataFrame, exclude=()):
@@ -584,6 +610,8 @@ def plain_summary(df: pd.DataFrame) -> list[str]:
 
     measure = _main_measure(df)
     category = _main_category(df)
+    if measure is not None and not is_additive(measure):
+        measure = None  # un total d'ancienneté ou de notes n'a pas de sens
     if measure is not None:
         lines.append(f"Total de <b>{_label(measure)}</b> : <b>{_num(df[measure].sum())}</b>.")
     if category is not None:
@@ -705,6 +733,22 @@ def make_client(provider: str):
     return OpenAI(**kwargs)
 
 
+def stream_text(stream):
+    """Texte d'un flux compatible OpenAI.
+
+    Certains fournisseurs (Gemini, Groq, OpenRouter) envoient des morceaux sans
+    `choices` (usage, keep-alive) : on les ignore au lieu de lever une IndexError.
+    """
+    for chunk in stream:
+        choices = getattr(chunk, "choices", None) or []
+        if not choices:
+            continue
+        delta = getattr(choices[0], "delta", None)
+        content = getattr(delta, "content", None) if delta is not None else None
+        if content:
+            yield content
+
+
 def local_answer(df: pd.DataFrame, question: str) -> str:
     """Analyse sans IA : rédige une réponse à partir des statistiques calculées."""
     lines = ["**Analyse locale** — calculée sur vos données, sans service externe.", ""]
@@ -733,8 +777,9 @@ def local_answer(df: pd.DataFrame, question: str) -> str:
         lines += [f"- {k} : {v:,.2f}".replace(",", " ") for k, v in top.items()]
 
     dates = df.select_dtypes(include="datetime").columns.tolist()
-    if dates and not numeric.empty:
-        col, value = dates[0], numeric.columns[0]
+    measure = _main_measure(df)
+    if dates and measure is not None:
+        col, value = dates[0], measure
         monthly = (
             df[[col, value]].dropna(subset=[col]).set_index(col)[value]
             .resample("MS").sum()
@@ -774,6 +819,9 @@ FORBIDDEN = (
     "os.", "sys.", "subprocess", "socket", "requests", "urllib", "shutil",
     "pathlib", "pickle", "to_csv", "to_excel", "to_pickle", "read_csv",
     "read_excel", "write", "remove", "rmtree", "system",
+    "read_", "pd.io", "to_parquet", "to_json", "to_html", "to_sql", "to_feather",
+    "to_hdf", "to_stata", "to_clipboard", "to_xml", "to_orc", "to_latex",
+    "to_markdown", "px.data", "pio.", "show(",
 )
 
 CODE_PROMPT = """Tu écris du code Python pandas pour répondre à une question sur un DataFrame nommé `df`.
@@ -1027,7 +1075,7 @@ def train_model(df: pd.DataFrame, target: str) -> dict:
     X = work[features].copy()
     for col in X.columns:
         if pd.api.types.is_datetime64_any_dtype(X[col]):
-            X[col] = X[col].view("int64") // 10**9
+            X[col] = (X[col] - pd.Timestamp("1970-01-01")).dt.total_seconds()
         elif not pd.api.types.is_numeric_dtype(X[col]):
             if X[col].nunique() > 40:
                 X = X.drop(columns=[col])
@@ -1181,7 +1229,7 @@ if uploaded_file is None:
         format_func=lambda name: f"{name} — {EXAMPLES[name][1]}",
         label_visibility="collapsed",
     )
-    if st.button("Charger cet exemple", type="primary", use_container_width=True):
+    if st.button("Charger cet exemple", type="primary", width="stretch"):
         filename = EXAMPLES[example_choice][0]
         st.session_state["vd_example"] = filename
         record_feedback("exemple chargé", example_choice)
@@ -1252,7 +1300,7 @@ with st.sidebar:
 
     if st.session_state.get("vd_example"):
         st.caption("Jeu de démonstration")
-        if st.button("Charger mon propre fichier", use_container_width=True):
+        if st.button("Charger mon propre fichier", width="stretch"):
             del st.session_state["vd_example"]
             st.rerun()
 
@@ -1315,7 +1363,7 @@ st.session_state["vd_engine_label"] = engine
 # ── Aperçu ───────────────────────────────────────────────────────────────────
 def _render_overview():
     st.markdown("#### Aperçu du jeu de données")
-    st.dataframe(df.head(MAX_PREVIEW_ROWS), use_container_width=True, height=420)
+    st.dataframe(df.head(MAX_PREVIEW_ROWS), width="stretch", height=420)
     st.caption(f"{MAX_PREVIEW_ROWS} premières lignes affichées.")
 
     left, right = st.columns([1, 1], gap="large")
@@ -1323,7 +1371,7 @@ def _render_overview():
         st.markdown("#### Types de variables")
         st.dataframe(
             quality_table(df)[["Variable", "Type", "Uniques"]],
-            use_container_width=True, hide_index=True, height=320,
+            width="stretch", hide_index=True, height=320,
         )
     with right:
         st.markdown("#### Données exportables")
@@ -1342,7 +1390,7 @@ def _render_quality():
         st.markdown("#### Qualité des données")
         st.dataframe(
             quality_table(df).drop(columns=["Complétude %"]),
-            use_container_width=True, hide_index=True, height=380,
+            width="stretch", hide_index=True, height=380,
         )
         st.markdown(f"**Doublons détectés :** {duplicates_total}")
     with right:
@@ -1360,7 +1408,7 @@ def _render_quality():
         if not outliers.empty:
             st.html('<hr class="vd-rule">')
             st.markdown("#### Valeurs extrêmes (méthode IQR)")
-            st.dataframe(outliers, use_container_width=True, hide_index=True, height=220)
+            st.dataframe(outliers, width="stretch", hide_index=True, height=220)
 
 # ── Statistiques ─────────────────────────────────────────────────────────────
 def _render_stats():
@@ -1370,7 +1418,7 @@ def _render_stats():
         st.markdown("#### Statistiques descriptives")
         st.dataframe(
             df[numeric_cols].describe().T.round(3),
-            use_container_width=True, height=340,
+            width="stretch", height=340,
         )
         correlations = top_correlations(df)
         if not correlations.empty:
@@ -1378,7 +1426,7 @@ def _render_stats():
             left, right = st.columns([1, 1.3], gap="large")
             with left:
                 st.markdown("#### Corrélations principales")
-                st.dataframe(correlations, use_container_width=True, hide_index=True)
+                st.dataframe(correlations, width="stretch", hide_index=True)
             with right:
                 st.markdown("#### Matrice de corrélation")
                 fig = px.imshow(
@@ -1387,7 +1435,7 @@ def _render_stats():
                     aspect="auto", text_auto=True,
                 )
                 fig.update_layout(coloraxis_showscale=False, height=380)
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
 
 # ── Visualisations ───────────────────────────────────────────────────────────
 def _render_charts():
@@ -1417,7 +1465,7 @@ def _render_charts():
             with chart:
                 fig = px.histogram(df, x=x, nbins=bins,
                                    color=None if split == "Aucune" else split)
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
 
         elif chart_type == "Nuage de points":
             if len(numeric_cols) < 2:
@@ -1436,7 +1484,7 @@ def _render_charts():
                         trendline_color_override=ORANGE,
                         opacity=0.75,
                     )
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width="stretch")
 
         elif chart_type == "Boîte à moustaches":
             with controls:
@@ -1444,7 +1492,7 @@ def _render_charts():
                 category = st.selectbox("Catégorie", ["Aucune"] + [c for c in all_cols if c != y])
             with chart:
                 fig = px.box(df, x=None if category == "Aucune" else category, y=y, points="outliers")
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
 
         elif chart_type == "Projection":
             with controls:
@@ -1467,7 +1515,7 @@ def _render_charts():
                         mode="lines+markers", name="Projection",
                         line=dict(color=ORANGE, width=2.5, dash="dot"),
                     )
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width="stretch")
                     total = projection.sum()
                     st.caption(
                         f"Projection linéaire sur {horizon} mois : {total:,.0f} au total, "
@@ -1491,7 +1539,7 @@ def _render_charts():
             with chart:
                 fig = px.line(series, x=date_col, y=value_col, markers=True)
                 fig.update_traces(line_color=INDIGO, line_width=2.5, marker_color=ORANGE)
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
 
 # ── Prédiction ───────────────────────────────────────────────────────────────
 def _render_predict():
@@ -1516,7 +1564,7 @@ def _render_predict():
                 label_visibility="collapsed",
             )
         with action:
-            launch = st.button("Lancer l'analyse", type="primary", use_container_width=True)
+            launch = st.button("Lancer l'analyse", type="primary", width="stretch")
 
         state_key = f"vd_model::{uploaded_file.name}::{target}"
         if launch:
@@ -1557,7 +1605,7 @@ def _render_predict():
                                     outcome, business_context(),
                                 )
                                 st.session_state[explain_key] = st.write_stream(
-                                    chunk.choices[0].delta.content or "" for chunk in stream
+                                    stream_text(stream)
                                 )
                             st.rerun()
                         except Exception as exc:
@@ -1584,7 +1632,7 @@ def _render_predict():
                     counts = outcome["risk"]["prédit"].value_counts().reset_index()
                     counts.columns = ["catégorie", "lignes"]
                     fig = px.bar(counts, x="catégorie", y="lignes")
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width="stretch")
                 else:
                     st.markdown("#### Prédit contre réel")
                     comparison = outcome["comparison"]
@@ -1593,7 +1641,7 @@ def _render_predict():
                     high = float(max(comparison["réel"].max(), comparison["prédit"].max()))
                     fig.add_shape(type="line", x0=low, y0=low, x1=high, y1=high,
                                   line=dict(color=ORANGE, width=2, dash="dot"))
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width="stretch")
 
             st.html('<hr class="vd-rule">')
             st.markdown("#### Lignes à regarder en priorité")
@@ -1602,7 +1650,7 @@ def _render_predict():
                 if outcome["classification"] else
                 "Les cas où l'écart entre estimation et réalité est le plus fort."
             )
-            st.dataframe(outcome["risk"].head(20), use_container_width=True, hide_index=True)
+            st.dataframe(outcome["risk"].head(20), width="stretch", hide_index=True)
         else:
             st.caption(
                 "Rien n'est calculé tant que vous ne lancez pas l'analyse : "
@@ -1621,7 +1669,7 @@ def _render_assistant():
     with right:
         st.html('<div class="vd-kicker">Proposées à partir de vos colonnes</div>')
         for index, suggestion in enumerate(smart_suggestions(df)):
-            if st.button(suggestion, key=f"sugg_{index}", use_container_width=True):
+            if st.button(suggestion, key=f"sugg_{index}", width="stretch"):
                 st.session_state["vd_pending"] = suggestion
         st.html('<hr class="vd-rule">')
         if use_ai and compute_mode:
@@ -1658,7 +1706,7 @@ def _render_assistant():
             )
             invite, dismiss = st.columns([2, 1], gap="small")
             with invite:
-                with st.popover("Ajouter le contexte", use_container_width=True):
+                with st.popover("Ajouter le contexte", width="stretch"):
                     st.text_area(
                         "Décrivez votre activité en deux phrases",
                         placeholder="Ex. : distributeur de matériaux, 3 agences, saison "
@@ -1668,7 +1716,7 @@ def _render_assistant():
                         key="vd_context_inline",
                     )
             with dismiss:
-                if st.button("Plus tard", use_container_width=True):
+                if st.button("Plus tard", width="stretch", key="vd_context_later"):
                     st.session_state["vd_context_dismissed"] = True
                     st.rerun()
 
@@ -1709,7 +1757,7 @@ def _render_assistant():
                         with st.spinner("Analyse en cours…"):
                             stream = ask_assistant(client, model, question, summary, history[:-1])
                             answer = st.write_stream(
-                                chunk.choices[0].delta.content or "" for chunk in stream
+                                stream_text(stream)
                             )
                         history.append({"role": "assistant", "content": answer})
                     else:
@@ -1717,14 +1765,14 @@ def _render_assistant():
                             st.dataframe(
                                 result.head(50) if isinstance(result, pd.DataFrame)
                                 else result.head(50).to_frame(),
-                                use_container_width=True,
+                                width="stretch",
                             )
                         if fig is not None:
-                            st.plotly_chart(fig, use_container_width=True)
+                            st.plotly_chart(fig, width="stretch")
                         with st.spinner("Rédaction…"):
                             stream = comment_result(client, model, question, code, result, context)
                             answer = st.write_stream(
-                                chunk.choices[0].delta.content or "" for chunk in stream
+                                stream_text(stream)
                             )
                         with st.expander("Voir le calcul effectué"):
                             st.code(code, language="python")
@@ -1742,7 +1790,7 @@ def _render_assistant():
                             question, summary, history[:-1],
                         )
                         answer = st.write_stream(
-                            chunk.choices[0].delta.content or "" for chunk in stream
+                            stream_text(stream)
                         )
                     history.append({"role": "assistant", "content": answer})
                 except Exception as exc:
@@ -1760,12 +1808,12 @@ def _render_assistant():
                 st.caption("Cette réponse vous a-t-elle aidé ?")
                 yes, no, _ = st.columns([1, 1, 3], gap="small")
                 with yes:
-                    if st.button("Oui", use_container_width=True, key=f"up::{len(history)}"):
+                    if st.button("Oui", width="stretch", key=f"up::{len(history)}"):
                         record_feedback("réponse utile", history[-2]["content"][:300])
                         st.session_state[rated_key] = True
                         st.rerun()
                 with no:
-                    if st.button("Non", use_container_width=True, key=f"down::{len(history)}"):
+                    if st.button("Non", width="stretch", key=f"down::{len(history)}"):
                         record_feedback("réponse inutile", history[-2]["content"][:300],
                                         history[-1]["content"][:500])
                         st.session_state[rated_key] = True
@@ -1804,7 +1852,7 @@ if step == 2:
         if _brief_key in st.session_state:
             st.html('<div class="vd-kicker" style="margin-top:18px">Lecture de l\'assistant</div>')
             st.html(f'<div class="vd-answer">{st.session_state[_brief_key]}</div>')
-        elif st.button("Lire l'analyse rédigée par l'assistant", use_container_width=True):
+        elif st.button("Lire l'analyse rédigée par l'assistant", width="stretch"):
             try:
                 with st.spinner("Lecture du fichier…"):
                     st.session_state[_brief_key] = ai_briefing(
@@ -1816,7 +1864,7 @@ if step == 2:
                 st.error(f"Lecture indisponible : {exc}")
 
     if st.button("Étape suivante : poser une question →", type="primary",
-                 use_container_width=True):
+                 width="stretch"):
         st.session_state["vd_step"] = 3
         st.rerun()
 
@@ -1844,7 +1892,7 @@ if step == 2:
                                  st.session_state.get("vd_history", [])),
             file_name=f"rapport_{uploaded_file.name.rsplit('.', 1)[0]}.md",
             mime="text/markdown",
-            use_container_width=True,
+            width="stretch",
         )
 
 else:
@@ -1875,7 +1923,7 @@ else:
             st.caption("Indisponible sans clé IA")
     with bar_context:
         with st.popover("Votre activité ✓" if _context_set else "Votre activité — à renseigner",
-                        use_container_width=True):
+                        width="stretch"):
             st.text_area(
                 "Décrivez votre activité en deux phrases",
                 placeholder="Ex. : distributeur de matériaux, 3 agences, saison haute de mars "
@@ -1892,6 +1940,16 @@ else:
             "rédigées, ajoutez GROQ_API_KEY ou GEMINI_API_KEY dans Render → Environment."
         )
     _render_assistant()
+    if st.session_state.get("vd_history"):
+        st.download_button(
+            "Télécharger le rapport avec les échanges",
+            data=markdown_report(df, uploaded_file.name, insights,
+                                 st.session_state.get("vd_history", [])),
+            file_name=f"rapport_{uploaded_file.name.rsplit('.', 1)[0]}.md",
+            mime="text/markdown",
+            width="stretch",
+            key="vd_report_chat",
+        )
 
 st.html('<hr class="vd-rule">')
 
@@ -1908,7 +1966,7 @@ if not st.session_state.get("vd_session_feedback"):
     )
     send_col, skip_col, _ = st.columns([1, 1, 2], gap="small")
     with send_col:
-        if st.button("Envoyer", type="primary", use_container_width=True):
+        if st.button("Envoyer", type="primary", width="stretch", key="vd_feedback_send"):
             if remark.strip():
                 record_feedback("remarque", remark.strip(),
                                 f"fichier {uploaded_file.name}")
@@ -1917,7 +1975,7 @@ if not st.session_state.get("vd_session_feedback"):
             else:
                 st.caption("Écrivez d'abord une phrase.")
     with skip_col:
-        if st.button("Plus tard", use_container_width=True):
+        if st.button("Plus tard", width="stretch", key="vd_feedback_later"):
             st.session_state["vd_session_feedback"] = True
             st.rerun()
 else:
