@@ -11,7 +11,7 @@ visualizedata-assistant/
 │   ├── requirements.txt
 │   ├── .python-version
 │   └── .streamlit/
-│       └── config.toml     ← thème VisualizeData (indigo #4F46E5)
+│       └── config.toml     ← thème VisualizeData (charte 2026)
 ├── site/                   ← Site vitrine HTML (Render Static Site)
 │   └── index.html          ← site complet + assistant intégré en iframe
 ├── render.yaml
@@ -49,17 +49,17 @@ visualizedata-assistant/
 - Rapport Markdown téléchargeable (vue d'ensemble, constats, qualité, statistiques, échanges IA).
 - Export CSV du jeu de données dédoublonné.
 
-## Identité de marque
+## Identité de marque (charte 2026, validée le 11/12/2026)
 
-| Usage | Couleur |
+| Rôle | Couleur |
 | --- | --- |
-| Bleu marine principal | `#0F172A` |
-| Indigo technologique (accent principal) | `#4F46E5` |
-| Orange d'accent (insight, point clé) | `#F97316` |
-| Bleu très clair / fonds | `#EEF4FF` |
-| Blanc | `#FFFFFF` |
+| Encre — titres, fonds sombres | `#10233F` |
+| Orange Abidjan — l'accent, un seul par visuel | `#E8661A` (texte et boutons en `#B84A0C` pour le contraste) |
+| Lagune — hausses, résultats positifs | `#1F8A70` |
+| Givre — fonds clairs | `#F3F5F8` |
+| Texte courant | `#3E4C63` |
 
-Typographie : **Sora** pour les titres, **Manrope** pour le texte. Signature : *Transformer les données en décisions — Transforming Data Into Decisions.* L'orange reste un accent : insight, progression, point important — jamais une surface.
+Typographie : **Space Grotesk** pour les titres et chiffres clés, **Inter** pour le texte. Symbole : trois barres montantes, la dernière orange. Signature : *Des données aux décisions.* Les jetons sont en tête de `app/app.py` et dans `site/styles.css`.
 
 ## Site vitrine — version 2
 
