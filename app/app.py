@@ -12,31 +12,44 @@ import streamlit as st
 from openai import OpenAI
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Design tokens — design system Modernist
+# Design tokens — charte VisualizeData 2026 (validée le 11/12/2026)
+# Encre #10233F · Orange Abidjan #E8661A (texte et boutons en #B84A0C pour le
+# contraste) · Lagune #1F8A70 (hausses, résultats positifs) · Givre #F3F5F8.
+# Space Grotesk pour les titres et chiffres clés, Inter pour le texte.
+# Règle : un seul accent orange par visuel.
 # ─────────────────────────────────────────────────────────────────────────────
-NAVY = "#201e1d"
-INDIGO = "#ec3013"
-INDIGO_DARK = "#dd2b0f"
-ORANGE = "#ae1800"
-PALE = "#eae9e9"
-WHITE = "#f3f2f2"
-INK = "#201e1d"
-MUTED = "#7d7979"
-LINE = "#bab6b6"
-RADIUS = "0px"
+NAVY = "#10233F"          # Encre : titres, fonds sombres
+INDIGO = "#B84A0C"        # accent interactif (boutons, onglet actif, liens)
+INDIGO_DARK = "#943C0A"
+ORANGE = "#E8661A"        # Orange Abidjan : l'insight, une fois par visuel
+LAGUNE = "#1F8A70"        # hausses, résultats positifs
+PALE = "#E9EDF3"
+WHITE = "#FFFFFF"         # surfaces
+BG = "#F3F5F8"            # Givre : fond de page
+INK = "#3E4C63"           # texte courant
+MUTED = "#5A6780"
+LINE = "#D5DBE4"
+RADIUS = "8px"
+HEADING_FONT = "'Space Grotesk', system-ui, sans-serif"
+BODY_FONT = "'Inter', system-ui, sans-serif"
+SIGNATURE = "Des données aux décisions"
 
-MARK = (
-    '<svg width="26" height="26" viewBox="0 0 52 52" aria-hidden="true" style="flex:none">'
-    f'<path d="M2 6 L20 46 L36 14" stroke="{INK}" stroke-width="7" fill="none"></path>'
-    f'<path d="M36 14 L50 2" stroke="{INDIGO}" stroke-width="7" fill="none"></path></svg>'
+FAVICON = (
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E"
+    "%3Crect width='96' height='96' rx='22' fill='%2310233F'/%3E"
+    "%3Crect x='22' y='52' width='12' height='22' rx='3' fill='%23F3F5F8'/%3E"
+    "%3Crect x='42' y='38' width='12' height='36' rx='3' fill='%23F3F5F8'/%3E"
+    "%3Crect x='62' y='22' width='12' height='52' rx='3' fill='%23E8661A'/%3E%3C/svg%3E"
 )
+# st.html retire les balises <svg> : le symbole passe par une image data:.
+MARK = f'<img src="{FAVICON}" width="28" height="28" alt="" style="flex:none;display:block">'
 
 MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 MAX_PREVIEW_ROWS = 200
 
 st.set_page_config(
     page_title="VisualizeData Assistant",
-    page_icon="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Crect width='52' height='52' fill='%23201e1d'/%3E%3Cpath d='M8 12 L22 42 L34 18' stroke='%23f3f2f2' stroke-width='6' fill='none'/%3E%3Cpath d='M34 18 L44 10' stroke='%23ec3013' stroke-width='6' fill='none'/%3E%3C/svg%3E",
+    page_icon=FAVICON,
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -46,36 +59,38 @@ st.set_page_config(
 # ─────────────────────────────────────────────────────────────────────────────
 pio.templates["visualizedata"] = go.layout.Template(
     layout=go.Layout(
-        font=dict(family="Archivo, system-ui, sans-serif", size=13, color=INK),
-        title=dict(font=dict(family="Archivo, system-ui, sans-serif", size=17, color=NAVY)),
+        font=dict(family=BODY_FONT, size=13, color=INK),
+        title=dict(font=dict(family=HEADING_FONT, size=17, color=NAVY)),
         paper_bgcolor=WHITE,
         plot_bgcolor=WHITE,
-        colorway=[INDIGO, NAVY, "#7d7979", "#bab6b6", "#dd2b0f", "#9e3526"],
+        # Encre en série principale, neutres ensuite ; l'orange reste l'accent.
+        colorway=[NAVY, "#8C98AD", LAGUNE, ORANGE, "#46536B", "#B4BECD", "#55B99B"],
         margin=dict(l=48, r=24, t=36, b=48),
         xaxis=dict(showgrid=False, linecolor=LINE, linewidth=1, ticks="outside",
                    tickcolor=LINE, zeroline=False),
-        yaxis=dict(gridcolor=LINE, linecolor=LINE, linewidth=1, zeroline=False),
+        yaxis=dict(gridcolor=PALE, linecolor=LINE, linewidth=1, zeroline=False),
         bargap=0.08,
         hoverlabel=dict(bgcolor=NAVY, bordercolor=NAVY,
-                        font=dict(color="#FFFFFF", family="Manrope")),
+                        font=dict(color="#FFFFFF", family=BODY_FONT)),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0,
                     bgcolor="rgba(0,0,0,0)"),
     )
 )
 pio.templates["visualizedata_dark"] = go.layout.Template(
     layout=go.Layout(
-        font=dict(family="Archivo, system-ui, sans-serif", size=13, color="#f3f2f2"),
-        paper_bgcolor="#1c1a19",
-        plot_bgcolor="#1c1a19",
-        colorway=[INDIGO, "#ff5c3d", "#bab6b6", "#7d7979", "#dd2b0f", "#f3f2f2"],
+        font=dict(family=BODY_FONT, size=13, color="#F3F5F8"),
+        title=dict(font=dict(family=HEADING_FONT, size=17, color="#FFFFFF")),
+        paper_bgcolor="#16294A",
+        plot_bgcolor="#16294A",
+        colorway=["#F3F5F8", "#8C98AD", "#55B99B", ORANGE, "#B4BECD", "#94D6C2"],
         margin=dict(l=44, r=18, t=32, b=42),
-        xaxis=dict(showgrid=False, linecolor="rgba(243,242,242,.25)", linewidth=1,
-                   ticks="outside", tickcolor="rgba(243,242,242,.25)", zeroline=False),
-        yaxis=dict(gridcolor="rgba(243,242,242,.12)", linecolor="rgba(243,242,242,.25)",
+        xaxis=dict(showgrid=False, linecolor="rgba(243,245,248,.25)", linewidth=1,
+                   ticks="outside", tickcolor="rgba(243,245,248,.25)", zeroline=False),
+        yaxis=dict(gridcolor="rgba(243,245,248,.12)", linecolor="rgba(243,245,248,.25)",
                    linewidth=1, zeroline=False),
         bargap=0.08,
-        hoverlabel=dict(bgcolor="#f3f2f2", bordercolor="#f3f2f2",
-                        font=dict(color="#141312", family="Archivo")),
+        hoverlabel=dict(bgcolor="#F3F5F8", bordercolor="#F3F5F8",
+                        font=dict(color=NAVY, family=BODY_FONT)),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0,
                     bgcolor="rgba(0,0,0,0)"),
     )
@@ -86,14 +101,14 @@ pio.templates.default = "visualizedata"
 # CSS — applique l'identité VisualizeData à l'interface Streamlit
 # ─────────────────────────────────────────────────────────────────────────────
 st.html(
-    f"""<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet"> <style> :root {{ --vd-navy:{NAVY}; --vd-indigo:{INDIGO}; --vd-orange:{ORANGE}; --vd-pale:{PALE}; --vd-ink:{INK}; --vd-muted:{MUTED}; --vd-line:{LINE}; --vd-r:{RADIUS}; }} html, body, .stApp, [class*="css"] {{ font-family:'Archivo', system-ui, sans-serif; background:{WHITE}; color:var(--vd-ink); }} h1,h2,h3,h4,h5,h6 {{ font-family:'Archivo', system-ui, sans-serif !important; font-weight:800 !important; letter-spacing:-.02em; line-height:1.16; color:var(--vd-navy); }} #MainMenu, footer, header [data-testid="stStatusWidget"] {{visibility:hidden}} .block-container {{padding-top:2rem; padding-bottom:4rem; max-width:1500px}} section[data-testid="stSidebar"] {{ background:var(--vd-pale); border-right:1px solid var(--vd-line); }} section[data-testid="stSidebar"] .block-container {{padding-top:1.5rem}} div[data-testid="stMetric"] {{ background:{WHITE}; padding:16px 18px; border:1px solid var(--vd-line); border-radius:var(--vd-r); }} div[data-testid="stMetricLabel"] p {{ font-size:12px !important; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--vd-muted) !important; }} div[data-testid="stMetricValue"] {{ font-family:'Archivo', sans-serif; font-size:32px !important; font-weight:600; color:var(--vd-navy); }} .stTabs [data-baseweb="tab-list"] {{gap:6px; border-bottom:1px solid var(--vd-line)}} .stTabs [data-baseweb="tab"] {{ background:transparent; padding:11px 16px; font-weight:600; color:var(--vd-muted); }} .stTabs [aria-selected="true"] {{ color:var(--vd-indigo) !important; box-shadow:inset 0 -2px 0 0 var(--vd-indigo); }} .stTabs [data-baseweb="tab-highlight"] {{background:transparent}} .stButton button, .stDownloadButton button, .stFormSubmitButton button {{ font-family:'Archivo', sans-serif; font-weight:700; font-size:15px; border-radius:var(--vd-r); border:1px solid var(--vd-line); background:{WHITE}; color:var(--vd-navy); padding:10px 18px; }} .stButton button:hover {{border-color:var(--vd-indigo); color:var(--vd-indigo)}} .stButton button[kind="primary"], .stDownloadButton button[kind="primary"], .stFormSubmitButton button[kind="primary"] {{ background:var(--vd-indigo); border-color:var(--vd-indigo); color:{WHITE}; }} .stButton button[kind="primary"]:hover, .stDownloadButton button[kind="primary"]:hover {{ background:{INDIGO_DARK}; border-color:{INDIGO_DARK}; color:{WHITE}; }} .stTextInput input, .stTextArea textarea, .stNumberInput input, div[data-baseweb="select"] > div, .stChatInput textarea {{ background:{WHITE} !important; border:1px solid var(--vd-line) !important; border-radius:var(--vd-r) !important; color:var(--vd-ink) !important; font-family:'Archivo', sans-serif; }} .stTextInput input:focus, .stTextArea textarea:focus {{border-color:var(--vd-indigo) !important}} *:focus-visible {{outline:2px solid var(--vd-indigo) !important; outline-offset:2px}} ::selection {{background:rgba(79,70,229,.18)}} .stSlider [data-baseweb="slider"] div[role="slider"] {{background:var(--vd-indigo)}} section[data-testid="stFileUploaderDropzone"] {{ background:{WHITE}; border:1.5px dashed #C3D3F5; border-radius:var(--vd-r); padding:22px; }} div[data-testid="stDataFrame"] {{ border:1px solid var(--vd-line); border-radius:var(--vd-r); overflow:hidden; }} .vd-rule {{height:1px; background:var(--vd-line); border:0; margin:24px 0}} .vd-kicker {{ font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--vd-indigo); margin-bottom:10px; }} .vd-hero {{ background:linear-gradient(180deg,var(--vd-pale) 0%,{WHITE} 100%); border:1px solid var(--vd-line); border-radius:0; padding:30px 32px; margin-bottom:22px; }} .vd-hero h1 {{font-size:34px; margin:0 0 8px}} .vd-hero p {{color:var(--vd-muted); max-width:70ch; margin:0}} .vd-answer {{ background:var(--vd-pale); border:1px solid var(--vd-line); border-left:3px solid var(--vd-indigo); border-radius:var(--vd-r); padding:16px 18px; margin:6px 0 14px; }} .vd-poster {{ background:var(--vd-navy); color:{WHITE}; border-radius:0; padding:30px; }} .vd-poster .q {{ font-family:'Archivo', sans-serif; font-weight:600; font-size:24px; line-height:1.2; margin:0; }} .vd-poster .q em {{font-style:normal; color:var(--vd-orange)}} .vd-poster .row {{ display:flex; justify-content:space-between; padding:12px 0; border-top:1px solid rgba(255,255,255,.16); font-size:14px; }} .vd-feature {{ border:1px solid var(--vd-line); border-radius:var(--vd-r); padding:16px 18px; height:100%; }} .vd-feature b {{font-family:'Archivo', sans-serif; font-weight:600; display:block; margin-bottom:4px; color:var(--vd-navy)}} .vd-feature span {{color:var(--vd-muted); font-size:14px}} .vd-bar-label {{display:flex; justify-content:space-between; font-size:14px; margin-bottom:5px}} .vd-bar {{height:7px; background:var(--vd-pale); border-radius:0; overflow:hidden}} .vd-bar > div {{height:100%; background:var(--vd-indigo)}} .vd-bar.alert > div {{background:var(--vd-orange)}} .vd-tag {{ display:inline-block; font-size:12px; font-weight:700; padding:4px 12px; border-radius:0; background:rgba(79,70,229,.12); color:var(--vd-indigo); }}   .stApp {{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }} h1,h2,h3 {{ text-wrap:balance; }} p, li {{ text-wrap:pretty; }} .vd-kicker {{ font-weight:800; }}  .stTabs [data-baseweb="tab-list"] {{ overflow-x:auto !important; overflow-y:hidden; flex-wrap:nowrap !important; scrollbar-width:none; -webkit-overflow-scrolling:touch; }} .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {{ display:none; }} .stTabs [data-baseweb="tab"] {{ flex:0 0 auto !important; white-space:nowrap !important; }} .stTabs [data-baseweb="tab"] p {{ white-space:nowrap !important; margin:0; }} div[data-testid="stPopover"] > div, div[data-baseweb="popover"] > div {{ border-radius:0 !important; }} .stTabs [data-baseweb="tab-list"] {{ display:flex !important; flex-wrap:nowrap !important; overflow-x:auto !important; overflow-y:hidden !important; scrollbar-width:none; -webkit-overflow-scrolling:touch; }} .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {{ display:none; }} .stTabs [data-baseweb="tab"] {{ flex:0 0 auto !important; min-width:max-content !important; white-space:nowrap !important; }} .stTabs [data-baseweb="tab"] * {{ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important; }}</style>"""
+    f"""<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"> <style> :root {{ --vd-navy:{NAVY}; --vd-indigo:{INDIGO}; --vd-orange:{ORANGE}; --vd-pale:{PALE}; --vd-ink:{INK}; --vd-muted:{MUTED}; --vd-line:{LINE}; --vd-r:{RADIUS}; --vd-divider:{LINE}; --vd-lagune:{LAGUNE}; }} html, body, .stApp, [class*="css"] {{ font-family:{BODY_FONT}; background:{BG}; color:var(--vd-ink); }} h1,h2,h3,h4,h5,h6 {{ font-family:{HEADING_FONT} !important; font-weight:700 !important; letter-spacing:-.02em; line-height:1.16; color:var(--vd-navy); }} #MainMenu, footer, header [data-testid="stStatusWidget"] {{visibility:hidden}} .block-container {{padding-top:2rem; padding-bottom:4rem; max-width:1500px}} section[data-testid="stSidebar"] {{ background:var(--vd-pale); border-right:1px solid var(--vd-line); }} section[data-testid="stSidebar"] .block-container {{padding-top:1.5rem}} div[data-testid="stMetric"] {{ background:{WHITE}; padding:16px 18px; border:1px solid var(--vd-line); border-radius:var(--vd-r); }} div[data-testid="stMetricLabel"] p {{ font-size:12px !important; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--vd-muted) !important; }} div[data-testid="stMetricValue"] {{ font-family:{HEADING_FONT}; font-size:32px !important; font-weight:600; color:var(--vd-navy); }} .stTabs [data-baseweb="tab-list"] {{gap:6px; border-bottom:1px solid var(--vd-line)}} .stTabs [data-baseweb="tab"] {{ background:transparent; padding:11px 16px; font-weight:600; color:var(--vd-muted); }} .stTabs [aria-selected="true"] {{ color:var(--vd-indigo) !important; box-shadow:inset 0 -2px 0 0 var(--vd-indigo); }} .stTabs [data-baseweb="tab-highlight"] {{background:transparent}} .stButton button, .stDownloadButton button, .stFormSubmitButton button {{ font-family:{HEADING_FONT}; font-weight:700; font-size:15px; border-radius:var(--vd-r); border:1px solid var(--vd-line); background:{WHITE}; color:var(--vd-navy); padding:10px 18px; }} .stButton button:hover {{border-color:var(--vd-indigo); color:var(--vd-indigo)}} .stButton button[kind="primary"], .stDownloadButton button[kind="primary"], .stFormSubmitButton button[kind="primary"] {{ background:var(--vd-indigo); border-color:var(--vd-indigo); color:{WHITE}; }} .stButton button[kind="primary"]:hover, .stDownloadButton button[kind="primary"]:hover {{ background:{INDIGO_DARK}; border-color:{INDIGO_DARK}; color:{WHITE}; }} .stTextInput input, .stTextArea textarea, .stNumberInput input, div[data-baseweb="select"] > div, .stChatInput textarea {{ background:{WHITE} !important; border:1px solid var(--vd-line) !important; border-radius:var(--vd-r) !important; color:var(--vd-ink) !important; font-family:{HEADING_FONT}; }} .stTextInput input:focus, .stTextArea textarea:focus {{border-color:var(--vd-indigo) !important}} *:focus-visible {{outline:2px solid var(--vd-indigo) !important; outline-offset:2px}} ::selection {{background:rgba(232,102,26,.22)}} .stSlider [data-baseweb="slider"] div[role="slider"] {{background:var(--vd-indigo)}} section[data-testid="stFileUploaderDropzone"] {{ background:{WHITE}; border:1.5px dashed #B4BECD; border-radius:var(--vd-r); padding:22px; }} div[data-testid="stDataFrame"] {{ border:1px solid var(--vd-line); border-radius:var(--vd-r); overflow:hidden; }} .vd-rule {{height:1px; background:var(--vd-line); border:0; margin:24px 0}} .vd-kicker {{ font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--vd-indigo); margin-bottom:10px; }} .vd-hero {{ background:{WHITE}; border:1px solid var(--vd-line); border-radius:16px; padding:30px 32px; margin-bottom:22px; }} .vd-hero h1 {{font-size:34px; margin:0 0 8px}} .vd-hero p {{color:var(--vd-muted); max-width:70ch; margin:0}} .vd-answer {{ background:var(--vd-pale); border:1px solid var(--vd-line); border-left:3px solid var(--vd-indigo); border-radius:var(--vd-r); padding:16px 18px; margin:6px 0 14px; }} .vd-poster {{ background:var(--vd-navy); color:{WHITE}; border-radius:16px; padding:30px; }} .vd-poster .q {{ font-family:{HEADING_FONT}; font-weight:600; font-size:24px; line-height:1.2; margin:0; }} .vd-poster .q em {{font-style:normal; color:var(--vd-orange)}} .vd-poster .row {{ display:flex; justify-content:space-between; padding:12px 0; border-top:1px solid rgba(255,255,255,.16); font-size:14px; }} .vd-feature {{ border:1px solid var(--vd-line); border-radius:var(--vd-r); padding:16px 18px; height:100%; }} .vd-feature b {{font-family:{HEADING_FONT}; font-weight:600; display:block; margin-bottom:4px; color:var(--vd-navy)}} .vd-feature span {{color:var(--vd-muted); font-size:14px}} .vd-bar-label {{display:flex; justify-content:space-between; font-size:14px; margin-bottom:5px}} .vd-bar {{height:7px; background:var(--vd-pale); border-radius:4px; overflow:hidden}} .vd-bar > div {{height:100%; background:var(--vd-indigo)}} .vd-bar.alert > div {{background:var(--vd-orange)}} .vd-tag {{ display:inline-block; font-size:12px; font-weight:700; padding:4px 12px; border-radius:999px; background:#FFF3EB; color:var(--vd-indigo); }}   .stApp {{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }} h1,h2,h3 {{ text-wrap:balance; }} p, li {{ text-wrap:pretty; }} .vd-kicker {{ font-weight:700; }} div[data-testid="stMetricValue"] {{ font-family:{HEADING_FONT} !important; font-variant-numeric:tabular-nums; }}  .stTabs [data-baseweb="tab-list"] {{ overflow-x:auto !important; overflow-y:hidden; flex-wrap:nowrap !important; scrollbar-width:none; -webkit-overflow-scrolling:touch; }} .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {{ display:none; }} .stTabs [data-baseweb="tab"] {{ flex:0 0 auto !important; white-space:nowrap !important; }} .stTabs [data-baseweb="tab"] p {{ white-space:nowrap !important; margin:0; }} div[data-testid="stPopover"] > div, div[data-baseweb="popover"] > div {{ border-radius:var(--vd-r) !important; }} .stTabs [data-baseweb="tab-list"] {{ display:flex !important; flex-wrap:nowrap !important; overflow-x:auto !important; overflow-y:hidden !important; scrollbar-width:none; -webkit-overflow-scrolling:touch; }} .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {{ display:none; }} .stTabs [data-baseweb="tab"] {{ flex:0 0 auto !important; min-width:max-content !important; white-space:nowrap !important; }} .stTabs [data-baseweb="tab"] * {{ white-space:nowrap !important; word-break:keep-all !important; overflow-wrap:normal !important; }}</style>"""
 )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Thème clair / sombre
 # ─────────────────────────────────────────────────────────────────────────────
-DARK_RULES = """ div[data-baseweb="popover"] div[data-testid="stPopoverBody"], div[data-testid="stPopover"] div[data-testid="stPopoverBody"] { background:#1c1a19 !important; border:1px solid rgba(243,242,242,.2) !important; } div[data-testid="stPopover"] button { background:#1c1a19 !important; border:1px solid rgba(243,242,242,.25) !important; color:#f3f2f2 !important; } .stApp, html, body { background:#141312 !important; color:#f3f2f2 !important; } .block-container { padding:1rem .9rem 3.5rem !important; max-width:100% !important; } h1,h2,h3,h4,h5,h6 { color:#f3f2f2 !important; letter-spacing:-.045em; } h1 {font-size:28px !important} h2 {font-size:23px !important} h3 {font-size:20px !important} h4 {font-size:17px !important} p, li, span, label, .stMarkdown { color:rgba(243,242,242,.85) !important; } .stCaption, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color:rgba(243,242,242,.45) !important; } section[data-testid="stSidebar"] { background:#0d0c0c !important; border-right:1px solid rgba(243,242,242,.14) !important; } section[data-testid="stSidebar"] * { color:#f3f2f2 !important; } div[data-testid="stHorizontalBlock"] { flex-direction:column; gap:12px; } div[data-testid="column"] { width:100% !important; flex:1 1 100% !important; min-width:100% !important; } div[data-testid="stMetric"] { background:#1c1a19 !important; border:0 !important; border-radius:0 !important; padding:14px 16px !important; } div[data-testid="stMetricValue"] { color:#f3f2f2 !important; font-size:27px !important; letter-spacing:-.04em; } div[data-testid="stMetricLabel"] p { color:rgba(243,242,242,.45) !important; font-size:9px !important; letter-spacing:.14em; } .stTabs [data-baseweb="tab-list"] { overflow-x:auto; scrollbar-width:none; gap:0; border-bottom:1px solid rgba(243,242,242,.16); } .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {display:none} .stTabs [data-baseweb="tab"] { padding:12px 14px; font-size:13px; white-space:nowrap; color:rgba(243,242,242,.5) !important; } .stTabs [aria-selected="true"] { color:#ff5c3d !important; box-shadow:inset 0 -2px 0 0 #ec3013; } .stTabs [aria-selected="true"] p { color:#ff5c3d !important; } .stButton button, .stDownloadButton button, .stFormSubmitButton button { min-height:48px; width:100%; font-size:15px; border-radius:0 !important; background:transparent !important; border:1px solid rgba(243,242,242,.3) !important; color:#f3f2f2 !important; } .stButton button[kind="primary"], .stDownloadButton button[kind="primary"] { background:#ec3013 !important; border-color:#ec3013 !important; color:#f3f2f2 !important; } .stTextInput input, .stTextArea textarea, .stNumberInput input, .stChatInput textarea, div[data-baseweb="select"] > div { background:#1c1a19 !important; border:1px solid rgba(243,242,242,.22) !important; color:#f3f2f2 !important; min-height:48px; font-size:16px; border-radius:0 !important; } div[data-baseweb="select"] svg { fill:#f3f2f2 !important; } section[data-testid="stFileUploaderDropzone"] { background:#1c1a19 !important; border:1.5px dashed rgba(243,242,242,.3) !important; } section[data-testid="stFileUploaderDropzone"] * { color:rgba(243,242,242,.75) !important; } div[data-testid="stDataFrame"] { border:1px solid rgba(243,242,242,.16) !important; font-size:12px; } .stExpander, details { background:#1c1a19 !important; border:1px solid rgba(243,242,242,.16) !important; border-radius:0 !important; } .stExpander summary, details summary { color:#f3f2f2 !important; } .vd-rule { background:rgba(243,242,242,.16) !important; } .vd-kicker { color:#ff5c3d !important; } .vd-hero { background:#1c1a19 !important; border:0 !important; border-left:2px solid #ec3013 !important; padding:20px 18px !important; } .vd-hero h1 { font-size:26px !important; } .vd-hero p { color:rgba(243,242,242,.65) !important; } .vd-answer { background:#1c1a19 !important; border:0 !important; border-left:2px solid #ec3013 !important; border-radius:0 !important; color:rgba(243,242,242,.9) !important; } .vd-answer * { color:rgba(243,242,242,.9) !important; } .vd-feature { background:#1c1a19 !important; border:0 !important; padding:14px 16px !important; } .vd-feature b { color:#f3f2f2 !important; } .vd-feature span { color:rgba(243,242,242,.55) !important; } .vd-poster { background:#ec3013 !important; padding:22px !important; } .vd-poster .q { font-size:20px !important; } .vd-bar { background:rgba(243,242,242,.16) !important; } .vd-bar > div { background:#f3f2f2 !important; } .vd-bar.alert > div { background:#ec3013 !important; } .vd-tag { background:rgba(236,48,19,.22) !important; color:#ff5c3d !important; } hr { border-color:rgba(243,242,242,.16) !important; } .stAlert { border-radius:0 !important; } ::selection { background:rgba(236,48,19,.4); } h1 { font-size:30px !important; line-height:.98 !important; letter-spacing:-.05em !important; } h2 { font-size:24px !important; line-height:1.02 !important; } h3 { font-size:20px !important; } h4 { font-size:17px !important; } p, li, .stMarkdown p { font-size:15px !important; line-height:1.55 !important; } .vd-kicker { font-size:10px !important; letter-spacing:.18em !important; } .vd-hero h1 { font-size:28px !important; line-height:.98 !important; } .vd-hero p { font-size:14px !important; } div[data-testid="stMetricValue"] { font-variant-numeric:tabular-nums; } section[data-testid="stFileUploaderDropzone"] { padding:26px 18px !important; } section[data-testid="stFileUploaderDropzone"] button { background:#ec3013 !important; border-color:#ec3013 !important; color:#f3f2f2 !important; } label[data-testid="stWidgetLabel"] p { font-size:11px !important; letter-spacing:.16em; text-transform:uppercase; color:#ff5c3d !important; font-weight:800 !important; } .vd-feature { margin-bottom:10px; }"""
+DARK_RULES = """ div[data-baseweb="popover"] div[data-testid="stPopoverBody"], div[data-testid="stPopover"] div[data-testid="stPopoverBody"] { background:#16294A !important; border:1px solid rgba(243,245,248,.2) !important; } div[data-testid="stPopover"] button { background:#16294A !important; border:1px solid rgba(243,245,248,.25) !important; color:#F3F5F8 !important; } .stApp, html, body { background:#0B1A30 !important; color:#F3F5F8 !important; } .block-container { padding:1rem .9rem 3.5rem !important; max-width:100% !important; } h1,h2,h3,h4,h5,h6 { color:#F3F5F8 !important; letter-spacing:-.045em; } h1 {font-size:28px !important} h2 {font-size:23px !important} h3 {font-size:20px !important} h4 {font-size:17px !important} p, li, span, label, .stMarkdown { color:rgba(243,245,248,.85) !important; } .stCaption, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color:rgba(243,245,248,.62) !important; } section[data-testid="stSidebar"] { background:#081426 !important; border-right:1px solid rgba(243,245,248,.14) !important; } section[data-testid="stSidebar"] * { color:#F3F5F8 !important; } div[data-testid="stHorizontalBlock"] { flex-direction:column; gap:12px; } div[data-testid="column"] { width:100% !important; flex:1 1 100% !important; min-width:100% !important; } div[data-testid="stMetric"] { background:#16294A !important; border:0 !important; border-radius:8px !important; padding:14px 16px !important; } div[data-testid="stMetricValue"] { color:#F3F5F8 !important; font-size:27px !important; letter-spacing:-.04em; } div[data-testid="stMetricLabel"] p { color:rgba(243,245,248,.45) !important; font-size:9px !important; letter-spacing:.14em; } .stTabs [data-baseweb="tab-list"] { overflow-x:auto; scrollbar-width:none; gap:0; border-bottom:1px solid rgba(243,245,248,.16); } .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {display:none} .stTabs [data-baseweb="tab"] { padding:12px 14px; font-size:13px; white-space:nowrap; color:rgba(243,245,248,.5) !important; } .stTabs [aria-selected="true"] { color:#F29A5C !important; box-shadow:inset 0 -2px 0 0 #E8661A; } .stTabs [aria-selected="true"] p { color:#F29A5C !important; } .stButton button, .stDownloadButton button, .stFormSubmitButton button { min-height:48px; width:100%; font-size:15px; border-radius:8px !important; background:transparent !important; border:1px solid rgba(243,245,248,.3) !important; color:#F3F5F8 !important; } .stButton button[kind="primary"], .stDownloadButton button[kind="primary"] { background:#E8661A !important; border-color:#E8661A !important; color:#10233F !important; } .stTextInput input, .stTextArea textarea, .stNumberInput input, .stChatInput textarea, div[data-baseweb="select"] > div { background:#16294A !important; border:1px solid rgba(243,245,248,.22) !important; color:#F3F5F8 !important; min-height:48px; font-size:16px; border-radius:8px !important; } div[data-baseweb="select"] svg { fill:#F3F5F8 !important; } section[data-testid="stFileUploaderDropzone"] { background:#16294A !important; border:1.5px dashed rgba(243,245,248,.3) !important; } section[data-testid="stFileUploaderDropzone"] * { color:rgba(243,245,248,.75) !important; } div[data-testid="stDataFrame"] { border:1px solid rgba(243,245,248,.16) !important; font-size:12px; } .stExpander, details { background:#16294A !important; border:1px solid rgba(243,245,248,.16) !important; border-radius:8px !important; } .stExpander summary, details summary { color:#F3F5F8 !important; } .vd-rule { background:rgba(243,245,248,.16) !important; } .vd-kicker { color:#F29A5C !important; } .vd-hero { background:#16294A !important; border:0 !important; border-left:2px solid #E8661A !important; padding:20px 18px !important; } .vd-hero h1 { font-size:26px !important; } .vd-hero p { color:rgba(243,245,248,.65) !important; } .vd-answer { background:#16294A !important; border:0 !important; border-left:2px solid #E8661A !important; border-radius:8px !important; color:rgba(243,245,248,.9) !important; } .vd-answer * { color:rgba(243,245,248,.9) !important; } .vd-feature { background:#16294A !important; border:0 !important; padding:14px 16px !important; } .vd-feature b { color:#F3F5F8 !important; } .vd-feature span { color:rgba(243,245,248,.55) !important; } .vd-poster { background:#16294A !important; border-left:3px solid #E8661A !important; padding:22px !important; } .vd-poster .q { font-size:20px !important; } .vd-bar { background:rgba(243,245,248,.16) !important; } .vd-bar > div { background:#F3F5F8 !important; } .vd-bar.alert > div { background:#E8661A !important; } .vd-tag { background:rgba(232,102,26,.22) !important; color:#F29A5C !important; } hr { border-color:rgba(243,245,248,.16) !important; } .stAlert { border-radius:8px !important; } ::selection { background:rgba(232,102,26,.4); } h1 { font-size:30px !important; line-height:.98 !important; letter-spacing:-.05em !important; } h2 { font-size:24px !important; line-height:1.02 !important; } h3 { font-size:20px !important; } h4 { font-size:17px !important; } p, li, .stMarkdown p { font-size:15px !important; line-height:1.55 !important; } .vd-kicker { font-size:10px !important; letter-spacing:.18em !important; } .vd-hero h1 { font-size:28px !important; line-height:.98 !important; } .vd-hero p { font-size:14px !important; } div[data-testid="stMetricValue"] { font-variant-numeric:tabular-nums; } section[data-testid="stFileUploaderDropzone"] { padding:26px 18px !important; } section[data-testid="stFileUploaderDropzone"] button { background:#E8661A !important; border-color:#E8661A !important; color:#F3F5F8 !important; } label[data-testid="stWidgetLabel"] p { font-size:11px !important; letter-spacing:.16em; text-transform:uppercase; color:#F29A5C !important; font-weight:800 !important; } .vd-feature { margin-bottom:10px; } .stButton button[kind="primary"] *, .stDownloadButton button[kind="primary"] *, section[data-testid="stFileUploaderDropzone"] button, section[data-testid="stFileUploaderDropzone"] button * { color:#10233F !important; } header[data-testid="stHeader"] { background:#0B1A30 !important; } div[data-testid="stButtonGroup"] button { background:#16294A !important; border-color:rgba(243,245,248,.25) !important; } div[data-testid="stButtonGroup"] button * { color:#F3F5F8 !important; } div[data-testid="stButtonGroup"] button[kind*="Active"] { border-color:#E8661A !important; } div[data-testid="stButtonGroup"] button[kind*="Active"] * { color:#F29A5C !important; }"""
 
 _theme = st.session_state.get("vd_theme", "Auto")
 if _theme == "Sombre":
@@ -634,8 +649,9 @@ def plain_summary(df: pd.DataFrame) -> list[str]:
         if len(monthly) >= 2 and monthly.iloc[-2]:
             change = (monthly.iloc[-1] / monthly.iloc[-2] - 1) * 100
             sense = "en hausse" if change >= 0 else "en baisse"
+            tone = LAGUNE if change >= 0 else INDIGO
             lines.append(
-                f"Le dernier mois est <b>{sense} de {abs(change):.0f} %</b> "
+                f"Le dernier mois est <b style=\"color:{tone}\">{sense} de {abs(change):.0f} %</b> "
                 "par rapport au précédent."
             )
     return lines
@@ -1191,7 +1207,7 @@ def explain_model(client: OpenAI, model_name: str, result: dict, context: str):
 # ──────────────────────────────────────────────────────────────────
 # En-tête et import — dans le flux principal, visible sur téléphone
 # ──────────────────────────────────────────────────────────────────
-HERO_HTML = """<div class="vd-hero"> <div class="vd-kicker">Assistant IA</div> <h1>Transformer les données en décisions</h1> <p>Importez un fichier CSV ou Excel : audit de qualité, statistiques, visualisations et réponses en langage naturel — sans Python ni SQL.</p> </div>"""
+HERO_HTML = """<div class="vd-hero"> <div class="vd-kicker">Assistant IA</div> <h1>Des données aux décisions</h1> <p>Importez un fichier CSV ou Excel : audit de qualité, statistiques, visualisations et réponses en langage naturel — sans Python ni SQL.</p> </div>"""
 _hero_slot = st.empty()
 _stepper_slot = st.empty()
 
@@ -1271,7 +1287,7 @@ if uploaded_file is None:
         "le premier chargement peut prendre une minute, le temps que le service se réveille. "
         "Les suivants sont immédiats."
     )
-    st.caption("VisualizeData Assistant · build modernist-21 · parcours guidé")
+    st.caption("VisualizeData Assistant · charte 2026 · parcours guidé")
     st.stop()
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1282,9 +1298,9 @@ with st.sidebar:
     st.html(
         f'<div style="display:flex;align-items:center;gap:10px;padding:2px 0 6px">'
         f'{MARK}'
-        f'<span style="font-family:Archivo,sans-serif;font-weight:800;font-size:18px;letter-spacing:-.035em">'
-        f'Visualize<span style="color:{INDIGO}">Data</span></span></div>'
-        f'<div style="color:{MUTED};font-size:12px">Transformer les données en décisions</div>'
+        f'<span style="font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:19px;letter-spacing:-.02em">'
+        f'Visualize<span style="color:{ORANGE}">Data</span></span></div>'
+        f'<div style="color:{MUTED};font-size:12px">{SIGNATURE}</div>'
     )
 
     st.html('<hr class="vd-rule" style="margin:14px 0">')
@@ -1431,7 +1447,7 @@ def _render_stats():
                 st.markdown("#### Matrice de corrélation")
                 fig = px.imshow(
                     df[numeric_cols].corr(numeric_only=True).round(2),
-                    color_continuous_scale=[WHITE, "#ff9783", INDIGO],
+                    color_continuous_scale=[WHITE, "#B4BECD", NAVY],
                     aspect="auto", text_auto=True,
                 )
                 fig.update_layout(coloraxis_showscale=False, height=380)
@@ -1507,7 +1523,7 @@ def _render_charts():
                     fig = go.Figure()
                     fig.add_scatter(
                         x=observed.index, y=observed.values, mode="lines+markers",
-                        name="Observé", line=dict(color=INDIGO, width=2.5),
+                        name="Observé", line=dict(color=NAVY, width=2.5),
                     )
                     fig.add_scatter(
                         x=[observed.index[-1]] + list(projection.index),
@@ -1538,7 +1554,7 @@ def _render_charts():
             )
             with chart:
                 fig = px.line(series, x=date_col, y=value_col, markers=True)
-                fig.update_traces(line_color=INDIGO, line_width=2.5, marker_color=ORANGE)
+                fig.update_traces(line_color=NAVY, line_width=2.5, marker_color=ORANGE)
                 st.plotly_chart(fig, width="stretch")
 
 # ── Prédiction ───────────────────────────────────────────────────────────────
@@ -1937,7 +1953,7 @@ else:
     if not providers:
         st.caption(
             "Aucune clé IA détectée : les réponses sont calculées sur place. Pour des réponses "
-            "rédigées, ajoutez GROQ_API_KEY ou GEMINI_API_KEY dans Render → Environment."
+            "rédigées, ajoutez GROQ_API_KEY ou GEMINI_API_KEY dans les variables du service d'hébergement."
         )
     _render_assistant()
     if st.session_state.get("vd_history"):
@@ -1994,4 +2010,4 @@ with st.expander("Nouveautés"):
     )
     st.caption("Une idée, un problème ? Écrivez à mdjoman@upb.ci.")
 
-st.caption("VisualizeData Assistant · build modernist-21 · parcours guidé")
+st.caption("VisualizeData Assistant · charte 2026 · parcours guidé")

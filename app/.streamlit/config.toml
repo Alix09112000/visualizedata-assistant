@@ -1,13 +1,14 @@
+# Charte VisualizeData 2026 — Encre, Orange Abidjan, Lagune, Givre.
 [theme]
 base = "light"
-primaryColor = "#ec3013"
-backgroundColor = "#f3f2f2"
-secondaryBackgroundColor = "#eae9e9"
-textColor = "#201e1d"
+primaryColor = "#B84A0C"
+backgroundColor = "#F3F5F8"
+secondaryBackgroundColor = "#E9EDF3"
+textColor = "#10233F"
 font = "sans serif"
 
 [server]
-maxUploadSize = 200
+maxUploadSize = 50
 enableXsrfProtection = true
 
 [browser]
