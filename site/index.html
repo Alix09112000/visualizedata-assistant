@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VisualizeData — Transformer les données en décisions</title>
-<meta name="description" content="Partenaire Data & AI pour la décision d'entreprise. Business Intelligence, dashboards, analyse, automatisation, IA appliquée pour les PME.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Crect width='52' height='52' fill='%23201e1d'/%3E%3Cpath d='M8 12 L22 42 L34 18' stroke='%23f3f2f2' stroke-width='6' fill='none'/%3E%3Cpath d='M34 18 L44 10' stroke='%23ec3013' stroke-width='6' fill='none'/%3E%3C/svg%3E">
+<title>VisualizeData — Des données aux décisions</title>
+<meta name="description" content="VisualizeData, Abidjan et Québec : outils budgétaires, tableaux de bord Power BI, formations Excel et Power BI, assistant IA pour les directions financières et les PME.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='22' fill='%2310233F'/%3E%3Crect x='22' y='52' width='12' height='22' rx='3' fill='%23F3F5F8'/%3E%3Crect x='42' y='38' width='12' height='36' rx='3' fill='%23F3F5F8'/%3E%3Crect x='62' y='22' width='12' height='52' rx='3' fill='%23E8661A'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <style>
 html{scroll-behavior:smooth}
@@ -20,8 +20,8 @@ body{overflow-x:hidden}
 .rule{border-bottom:2px solid var(--color-divider)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
 .brand svg{display:block;flex:none}
-.brand span{font-family:var(--font-heading);font-weight:800;font-size:19px;letter-spacing:-.035em;color:var(--color-text)}
-.brand span em{font-style:normal;color:var(--color-accent)}
+.brand span{font-family:var(--font-heading);font-weight:700;font-size:19px;letter-spacing:-.035em;color:var(--color-text)}
+.brand span em{font-style:normal;color:#B84A0C}
 .hero .brand span,.hero .brand span em{color:var(--color-bg)}
 
 /* NAV */
@@ -29,39 +29,40 @@ body{overflow-x:hidden}
 .site-nav .nav{max-width:1280px;margin:0 auto;padding-left:var(--space-6);padding-right:var(--space-6)}
 .site-nav .nav a{font-size:14px}
 .site-nav .nav .btn{margin-left:auto}
+.site-nav .nav .btn-primary,.site-nav .nav .btn-primary:hover{color:var(--color-bg)}
 
 /* HERO — poster rouge pleine largeur */
-.hero{background:var(--color-accent);color:var(--color-bg);border-bottom:2px solid var(--color-divider)}
+.hero{background:var(--color-text);color:var(--color-bg);border-bottom:2px solid var(--color-divider)}
 .hero .wrap{display:grid;grid-template-columns:1.35fr 1fr;gap:0}
 .hero h6{color:var(--color-bg)!important;opacity:.8}
 .hero .lede{color:var(--color-bg);opacity:.92}
 .hero-copy{padding:var(--space-8) var(--space-8) var(--space-8) 0;border-right:2px solid color-mix(in srgb, var(--color-bg) 45%, transparent)}
 .hero h1{font-size:clamp(46px,7vw,104px);line-height:.9;margin:0 0 var(--space-4);max-width:13ch;color:var(--color-bg);letter-spacing:-.05em}
-.hero h1 em{font-style:normal;-webkit-text-stroke:2px var(--color-bg);color:transparent}
+.hero h1 em{font-style:normal;color:#E8661A}
 .hero .lede{font-size:18px;max-width:54ch;margin:0 0 var(--space-6)}
 .actions{display:flex;gap:var(--space-2);flex-wrap:wrap}
 .hero-side{padding:var(--space-8) 0 var(--space-8) var(--space-8);display:flex;flex-direction:column}
 .chain{display:flex;flex-direction:column;margin-top:auto}
 .chain div{display:flex;align-items:center;gap:var(--space-3);padding:12px 0;border-top:1px solid color-mix(in srgb, var(--color-bg) 45%, transparent);font-size:15px;font-weight:600;color:var(--color-bg)}
 .chain div:last-child{border-bottom:1px solid color-mix(in srgb, var(--color-bg) 45%, transparent)}
-.chain .n{font-family:var(--font-heading);font-weight:800;font-size:13px;color:var(--color-bg);opacity:.7;width:18px}
+.chain .n{font-family:var(--font-heading);font-weight:700;font-size:13px;color:var(--color-bg);opacity:.7;width:18px}
 .hero-side h6{color:var(--color-bg)!important;opacity:.8}
 
 /* BANDE SIGNATURE */
-.ticker{background:var(--color-text);color:var(--color-bg);border-bottom:2px solid var(--color-divider)}
-.ticker div{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-6);padding:var(--space-3) var(--space-6);max-width:1280px;margin:0 auto;font-family:var(--font-heading);font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.ticker{background:#0A1A31;color:var(--color-bg);border-bottom:2px solid var(--color-divider)}
+.ticker div{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-6);padding:var(--space-3) var(--space-6);max-width:1280px;margin:0 auto;font-family:var(--font-heading);font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
 .ticker span{opacity:.75}
-.ticker span.hi{opacity:1;color:var(--color-accent)}
+.ticker span.hi{opacity:1;color:#E8661A}
 
 /* NUMÉROS GÉANTS DE SECTION */
 .sec-head{position:relative}
-.sec-num{font-family:var(--font-heading);font-weight:800;font-size:clamp(48px,7vw,104px);line-height:.8;letter-spacing:-.05em;color:var(--color-neutral-300);margin-bottom:var(--space-3)}
+.sec-num{font-family:var(--font-heading);font-weight:700;font-size:clamp(48px,7vw,104px);line-height:.8;letter-spacing:-.05em;color:var(--color-neutral-300);margin-bottom:var(--space-3)}
 
 /* STATS */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:2px solid var(--color-divider);background:var(--color-surface)}
 .stat{padding:var(--space-6);border-right:1px solid var(--color-divider)}
 .stat:last-child{border-right:0}
-.stat .big{font-family:var(--font-heading);font-weight:800;font-size:clamp(44px,5.4vw,76px);line-height:.86;color:var(--color-accent)}
+.stat .big{font-family:var(--font-heading);font-weight:700;font-size:clamp(44px,5.4vw,76px);line-height:.86;color:var(--color-accent)}
 .stat .lbl{font-weight:600;margin-top:var(--space-2);font-size:15px}
 .stat .sub{font-size:13px;color:var(--color-neutral-600);margin-top:2px}
 
@@ -76,7 +77,7 @@ section.band{border-bottom:2px solid var(--color-divider);padding:var(--space-8)
 .cell{padding:var(--space-4) var(--space-4) var(--space-6) 0;border-right:1px solid var(--color-divider)}
 .cell:last-child{border-right:0}
 .cell+.cell{padding-left:var(--space-4)}
-.cell .n{font-family:var(--font-heading);font-weight:800;font-size:13px;letter-spacing:.08em;color:var(--color-accent);margin-bottom:var(--space-3)}
+.cell .n{font-family:var(--font-heading);font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--color-accent);margin-bottom:var(--space-3)}
 .cell h3{font-size:19px;margin:0 0 var(--space-2)}
 .cell p{font-size:14px;color:var(--color-neutral-700);margin:0}
 
@@ -84,14 +85,14 @@ section.band{border-bottom:2px solid var(--color-divider);padding:var(--space-8)
 .prob{display:flex;gap:var(--space-3);padding:var(--space-4) var(--space-4) var(--space-4) 0;border-right:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);font-size:15px;font-weight:600}
 .prob:nth-child(3n){border-right:0}
 .prob:not(:nth-child(3n+1)){padding-left:var(--space-4)}
-.prob s{text-decoration:none;color:var(--color-accent);font-family:var(--font-heading);font-weight:800;flex:none}
+.prob s{text-decoration:none;color:var(--color-accent);font-family:var(--font-heading);font-weight:700;flex:none}
 
 /* STEPS */
 .steps{display:grid;grid-template-columns:repeat(7,1fr);border-top:2px solid var(--color-divider)}
 .step{padding:var(--space-4) var(--space-4) var(--space-4) 0;border-right:1px solid var(--color-divider)}
 .step:last-child{border-right:0}
 .step+.step{padding-left:var(--space-4)}
-.step .n{font-family:var(--font-heading);font-weight:800;font-size:28px;color:var(--color-accent);line-height:1}
+.step .n{font-family:var(--font-heading);font-weight:700;font-size:28px;color:var(--color-accent);line-height:1}
 .step h4{font-size:16px;margin:var(--space-2) 0 4px}
 .step p{font-size:13px;color:var(--color-neutral-700);margin:0}
 
@@ -102,7 +103,7 @@ section.band{border-bottom:2px solid var(--color-divider);padding:var(--space-8)
 .flow{display:flex;flex-direction:column;margin:var(--space-4) 0 var(--space-6)}
 .flow div{display:flex;gap:var(--space-3);padding:11px 0;border-top:1px solid var(--color-divider);font-size:15px}
 .flow div:last-child{border-bottom:1px solid var(--color-divider)}
-.flow .n{font-family:var(--font-heading);font-weight:800;color:var(--color-accent);width:16px}
+.flow .n{font-family:var(--font-heading);font-weight:700;color:var(--color-accent);width:16px}
 .shot{padding:var(--space-6);background:var(--color-surface)}
 .shot-bar{display:flex;align-items:center;gap:var(--space-3);padding-bottom:var(--space-3);border-bottom:2px solid var(--color-divider);margin-bottom:var(--space-4)}
 .shot-bar .dot{width:9px;height:9px;background:var(--color-accent)}
@@ -111,7 +112,7 @@ section.band{border-bottom:2px solid var(--color-divider);padding:var(--space-8)
 .mini div{padding:var(--space-3) var(--space-4) var(--space-3) 0;border-right:1px solid var(--color-divider)}
 .mini div:last-child{border-right:0}
 .mini div+div{padding-left:var(--space-4)}
-.mini .v{font-family:var(--font-heading);font-weight:800;font-size:26px;line-height:1.05}
+.mini .v{font-family:var(--font-heading);font-weight:700;font-size:26px;line-height:1.05}
 .mini .v.hi{color:var(--color-accent)}
 .mini .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-600);margin-top:2px}
 .bars{display:flex;align-items:flex-end;gap:5px;height:120px;border-bottom:2px solid var(--color-divider)}
@@ -135,7 +136,7 @@ section.band{border-bottom:2px solid var(--color-divider);padding:var(--space-8)
 
 /* POSTER */
 .poster{background:var(--color-text);color:var(--color-bg);border-bottom:2px solid var(--color-divider)}
-.poster em{font-style:normal;color:var(--color-accent)}
+.poster em{font-style:normal;color:#E8661A}
 .poster .wrap{padding:var(--space-8) var(--space-6)}
 .poster h2{font-size:clamp(34px,5.2vw,72px);line-height:.98;letter-spacing:-.04em;margin:0 0 var(--space-6);max-width:22ch;color:var(--color-bg)}
 .poster .sig{font-size:15px;opacity:.85;margin:0 0 var(--space-8)}
@@ -143,9 +144,9 @@ section.band{border-bottom:2px solid var(--color-divider);padding:var(--space-8)
 .poster .row{padding:var(--space-4) var(--space-4) var(--space-4) 0;border-top:2px solid color-mix(in srgb, var(--color-bg) 55%, transparent)}
 .poster .row+.row{padding-left:var(--space-4)}
 .poster .row .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
-.poster .row .v{font-family:var(--font-heading);font-weight:800;font-size:20px;margin-top:4px}
-.btn-invert{background:var(--color-bg);border-color:var(--color-bg);color:var(--color-accent)}
-.btn-invert:hover{background:var(--color-accent-100);color:var(--color-accent-700)}
+.poster .row .v{font-family:var(--font-heading);font-weight:700;font-size:20px;margin-top:4px}
+.btn-invert{background:#E8661A;border-color:#E8661A;color:#10233F}
+.btn-invert:hover{background:#F29A5C;color:#10233F}
 
 /* CONTACT */
 .contact{display:grid;grid-template-columns:1.05fr 1fr}
@@ -154,7 +155,7 @@ section.band{border-bottom:2px solid var(--color-divider);padding:var(--space-8)
 .ctc{display:flex;flex-direction:column}
 .ctc div{display:flex;justify-content:space-between;gap:var(--space-4);padding:14px 0;border-top:1px solid var(--color-divider);font-size:16px}
 .ctc div:last-child{border-bottom:1px solid var(--color-divider)}
-.ctc b{font-family:var(--font-heading);font-weight:800}
+.ctc b{font-family:var(--font-heading);font-weight:700}
 
 footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;padding-top:var(--space-4);padding-bottom:var(--space-4);font-size:13px;color:var(--color-neutral-600)}
 
@@ -167,7 +168,7 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
   .stats,.cells,.courses,.probs,.steps{grid-template-columns:repeat(2,1fr)}
   .stat,.cell,.course,.prob,.step{border-right:0;border-bottom:1px solid var(--color-divider);padding-left:0!important;padding-right:var(--space-4)}
   .sec-head{grid-template-columns:1fr}
-  .site-nav .nav a:not(.btn){display:none}
+  .site-nav .nav a:not(.btn):not(.brand){display:none}
 }
 @media(max-width:640px){
   .stats,.cells,.courses,.probs,.steps,.mini,.poster .rows2{grid-template-columns:1fr}
@@ -180,10 +181,7 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
 <nav class="site-nav">
   <div class="nav">
     <a class="brand" href="#top" aria-label="VisualizeData — accueil">
-      <svg width="30" height="30" viewBox="0 0 52 52" aria-hidden="true">
-        <path d="M2 6 L20 46 L36 14" stroke="#201e1d" stroke-width="7" fill="none"></path>
-        <path d="M36 14 L50 2" stroke="#ec3013" stroke-width="7" fill="none"></path>
-      </svg>
+      <svg width="32" height="32" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#10233F"></rect><rect x="22" y="52" width="12" height="22" rx="3" fill="#F3F5F8"></rect><rect x="42" y="38" width="12" height="36" rx="3" fill="#F3F5F8"></rect><rect x="62" y="22" width="12" height="52" rx="3" fill="#E8661A"></rect></svg>
       <span>Visualize<em>Data</em></span>
     </a>
     <a href="#services">Services</a>
@@ -191,16 +189,16 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
     <a href="#projets">Projets</a>
     <a href="#formapro">FormaPro</a>
     <a href="#contact">Contact</a>
-    <a class="btn btn-primary" href="https://visualizedata-assistant-1.onrender.com" target="_blank" rel="noopener">Ouvrir l'assistant</a>
+    <a class="btn btn-primary" href="#contact">Parler de votre projet</a>
   </div>
 </nav>
 
 <header class="hero rule" id="top">
   <div class="wrap">
     <div class="hero-copy">
-      <h6 style="color:var(--color-accent);margin:0 0 var(--space-4)">Data · BI · IA</h6>
-      <h1>Transformer les données en <em>décisions</em></h1>
-      <p class="lede">Nous ne montrons pas seulement les données. Nous aidons les entreprises à comprendre ce qu'elles signifient et quoi faire ensuite.</p>
+      <h6 style="color:#F29A5C;margin:0 0 var(--space-4)">Abidjan · Québec</h6>
+      <h1>Des données aux <em>décisions</em>.</h1>
+      <p class="lede">Outils budgétaires, tableaux de bord, formations et assistant IA pour les directions financières et les PME. Nous ne montrons pas seulement les données : nous aidons à décider.</p>
       <div class="actions">
         <a class="btn btn-invert" href="#contact">Parler de votre projet</a>
         <a class="btn btn-secondary" href="#projets" style="border-color:var(--color-bg);color:var(--color-bg)">Voir l'assistant IA</a>
@@ -222,6 +220,7 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
 
 <div class="ticker" aria-hidden="true">
   <div>
+    <span>Outils budgétaires</span><span class="hi">/</span>
     <span>Business Intelligence</span><span class="hi">/</span>
     <span>Dashboards</span><span class="hi">/</span>
     <span>Analyse de données</span><span class="hi">/</span>
@@ -320,7 +319,7 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
 
     <div class="proj">
       <div class="side">
-        <span class="tag tag-accent" style="align-self:flex-start">Disponible maintenant</span>
+        <span class="tag tag-accent" style="align-self:flex-start">Démonstration sur demande</span>
         <h3 style="margin-top:var(--space-4)">Quatre étapes, aucun code</h3>
         <p class="text-muted" style="margin:0">Importez un fichier CSV ou Excel et obtenez l'audit de qualité, les statistiques, les graphiques et des réponses en français. Vos fichiers ne sont pas stockés.</p>
         <div class="flow">
@@ -330,13 +329,13 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
           <div><span class="n">4</span>Interroger vos données avec l'IA</div>
         </div>
         <div class="actions" style="margin-top:auto">
-          <a class="btn btn-primary" href="https://visualizedata-assistant-1.onrender.com" target="_blank" rel="noopener">Lancer l'assistant</a>
+          <a class="btn btn-primary" href="#contact">Demander une démonstration</a>
           <a class="btn btn-secondary" href="#contact">En parler avec nous</a>
         </div>
       </div>
 
       <div class="shot" aria-hidden="true">
-        <div class="shot-bar"><span class="dot"></span><span class="url">visualizedata-assistant.onrender.com</span></div>
+        <div class="shot-bar"><span class="dot"></span><span class="url">VisualizeData Assistant</span></div>
         <div class="mini">
           <div><div class="v">4 812</div><div class="k">Lignes</div></div>
           <div><div class="v">12</div><div class="k">Colonnes</div></div>
@@ -405,7 +404,7 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
 <section class="poster">
   <div class="wrap">
     <h2>Nous ne montrons pas seulement les données. <em>Nous aidons à décider.</em></h2>
-    <p class="sig">Transformer les données en décisions · Transforming Data Into Decisions</p>
+    <p class="sig">Des données aux décisions · From data to decisions</p>
     <div class="rows2">
       <div class="row"><div class="l">Intervention</div><div class="v">Sur site &amp; à distance</div></div>
       <div class="row"><div class="l">Premier échange</div><div class="v">Sans engagement</div></div>
@@ -425,7 +424,7 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
       <p class="text-muted" style="max-width:48ch;margin:0 0 var(--space-6)">Que ce soit pour transformer les données de votre PME ou former vos équipes, notre équipe est disponible dès aujourd'hui.</p>
       <div class="actions">
         <a class="btn btn-primary" href="mailto:contact@visualizedata.ci">Écrire à l'équipe</a>
-        <a class="btn btn-secondary" href="https://visualizedata-assistant-1.onrender.com" target="_blank" rel="noopener">Tester l'assistant d'abord</a>
+        <a class="btn btn-secondary" href="#projets">Voir l'assistant IA</a>
       </div>
     </div>
     <div class="contact-list">
@@ -444,11 +443,8 @@ footer.site .wrap{display:flex;justify-content:space-between;gap:var(--space-4);
 <footer class="site">
   <div class="wrap">
     <span style="display:flex;align-items:center;gap:10px">
-      <svg width="20" height="20" viewBox="0 0 52 52" aria-hidden="true" style="flex:none">
-        <path d="M2 6 L20 46 L36 14" stroke="#7d7979" stroke-width="7" fill="none"></path>
-        <path d="M36 14 L50 2" stroke="#ec3013" stroke-width="7" fill="none"></path>
-      </svg>
-      VisualizeData — Transformer les données en décisions
+      <svg width="22" height="22" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#10233F"></rect><rect x="22" y="52" width="12" height="22" rx="3" fill="#F3F5F8"></rect><rect x="42" y="38" width="12" height="36" rx="3" fill="#F3F5F8"></rect><rect x="62" y="22" width="12" height="52" rx="3" fill="#E8661A"></rect></svg>
+      VisualizeData — Des données aux décisions
     </span>
     <span>© 2026</span>
   </div>

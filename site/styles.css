@@ -1,49 +1,49 @@
-/* Modernist — design-system tokens and component classes. This file is the source of truth for the system's look; retune it here and see readme.md. */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap');
+/* VisualizeData 2026 (Encre, Orange Abidjan, Lagune) — design-system tokens and component classes. This file is the source of truth for the system's look; retune it here and see readme.md. */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap');
 
 :root {
-  --color-bg: #f3f2f2;
-  --color-surface: #eae9e9;
-  --color-text: #201e1d;
-  --color-accent: #ec3013;
-  --color-accent-2: #e15b47;
-  --color-divider: color-mix(in srgb, #201e1d 40%, transparent);
+  --color-bg: #F3F5F8;
+  --color-surface: #FFFFFF;
+  --color-text: #10233F;
+  --color-accent: #B84A0C;
+  --color-accent-2: #1F8A70;
+  --color-divider: color-mix(in srgb, #10233F 22%, transparent);
 
   /* Tonal ramps — generated in OKLCH on one shared lightness scale, so the
      same step of any role matches the others in visual value. */
-  --color-neutral-100: #f8f4f4;
-  --color-neutral-200: #eae7e7;
-  --color-neutral-300: #d7d3d3;
-  --color-neutral-400: #bab6b6;
-  --color-neutral-500: #9b9797;
-  --color-neutral-600: #7d7979;
-  --color-neutral-700: #605d5d;
-  --color-neutral-800: #444141;
-  --color-neutral-900: #2d2b2b;
+  --color-neutral-100: #F7F9FB;
+  --color-neutral-200: #E9EDF3;
+  --color-neutral-300: #D5DBE4;
+  --color-neutral-400: #B4BECD;
+  --color-neutral-500: #8C98AD;
+  --color-neutral-600: #5A6780;
+  --color-neutral-700: #46536B;
+  --color-neutral-800: #2F3C55;
+  --color-neutral-900: #1B2B47;
 
-  --color-accent-100: #fff2ef;
-  --color-accent-200: #ffe0d9;
-  --color-accent-300: #ffc4b8;
-  --color-accent-400: #ff9783;
-  --color-accent-500: #ff563c;
-  --color-accent-600: #dd2b0f;
-  --color-accent-700: #ae1800;
-  --color-accent-800: #7c1405;
-  --color-accent-900: #4d170e;
+  --color-accent-100: #FFF3EB;
+  --color-accent-200: #FDE0CC;
+  --color-accent-300: #F9C29F;
+  --color-accent-400: #F29A5C;
+  --color-accent-500: #E8661A;
+  --color-accent-600: #B84A0C;
+  --color-accent-700: #943C0A;
+  --color-accent-800: #6E2D08;
+  --color-accent-900: #481E06;
 
-  --color-accent-2-100: #fff2ef;
-  --color-accent-2-200: #ffe0da;
-  --color-accent-2-300: #ffc4b9;
-  --color-accent-2-400: #ff9784;
-  --color-accent-2-500: #ef6853;
-  --color-accent-2-600: #c94b39;
-  --color-accent-2-700: #9e3526;
-  --color-accent-2-800: #71261b;
-  --color-accent-2-900: #471d16;
+  --color-accent-2-100: #E8F6F1;
+  --color-accent-2-200: #C6EADF;
+  --color-accent-2-300: #94D6C2;
+  --color-accent-2-400: #55B99B;
+  --color-accent-2-500: #2A9C7E;
+  --color-accent-2-600: #1F8A70;
+  --color-accent-2-700: #18705B;
+  --color-accent-2-800: #125445;
+  --color-accent-2-900: #0C3A30;
 
-  --font-heading: "Archivo", system-ui, sans-serif;
-  --font-heading-weight: 800;
-  --font-body: "Archivo", system-ui, sans-serif;
+  --font-heading: "Space Grotesk", system-ui, sans-serif;
+  --font-heading-weight: 700;
+  --font-body: "Inter", system-ui, sans-serif;
 
   --space-1: 4.0px;
   --space-2: 8.0px;
@@ -52,15 +52,15 @@
   --space-6: 24.0px;
   --space-8: 32.0px;
 
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
 
   /* Elevation — derived from the ground: soft ink-tinted shadows on a
      light theme, a hairline edge + ambient darkness on a dark one. */
-  --shadow-sm: 0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent);
-  --shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
-  --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #10233F 14%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, #10233F 16%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, #10233F 22%, transparent);
 }
 
 body {
