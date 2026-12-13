@@ -34,15 +34,12 @@ HEADING_FONT = "'Space Grotesk', system-ui, sans-serif"
 BODY_FONT = "'Inter', system-ui, sans-serif"
 SIGNATURE = "Des données aux décisions"
 
+# Symbole retenu le 12/12/2026 : un œil dont l'iris est un graphique en anneau.
 FAVICON = (
-    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E"
-    "%3Crect width='96' height='96' rx='22' fill='%2310233F'/%3E"
-    "%3Crect x='22' y='52' width='12' height='22' rx='3' fill='%23F3F5F8'/%3E"
-    "%3Crect x='42' y='38' width='12' height='36' rx='3' fill='%23F3F5F8'/%3E"
-    "%3Crect x='62' y='22' width='12' height='52' rx='3' fill='%23E8661A'/%3E%3C/svg%3E"
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath d='M6 48 Q48 8 90 48 Q48 88 6 48 Z' fill='%2310233F'/%3E%3Ccircle cx='48' cy='48' r='15' fill='none' stroke='%23F3F5F8' stroke-width='8'/%3E%3Cpath d='M48 33 A15 15 0 0 1 63 48' fill='none' stroke='%23E8661A' stroke-width='8'/%3E%3Ccircle cx='48' cy='48' r='5' fill='%23F3F5F8'/%3E%3C/svg%3E"
 )
 # st.html retire les balises <svg> : le symbole passe par une image data:.
-MARK = f'<img src="{FAVICON}" width="28" height="28" alt="" style="flex:none;display:block">'
+MARK = f'<img src="{FAVICON}" width="34" height="34" alt="" style="flex:none;display:block">'
 
 MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 MAX_PREVIEW_ROWS = 200
